@@ -1360,7 +1360,24 @@ fun SharedSmartCreateScreen(
                                                 modifier = Modifier.padding(14.dp),
                                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                                             ) {
-                                                Text("Specification", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF0F172A))
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Text("Specification", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF0F172A))
+                                                    IconButton(
+                                                        onClick = { activeInlineEditKey = null },
+                                                        modifier = Modifier.size(32.dp)
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Default.Close,
+                                                            contentDescription = "Close specification editor",
+                                                            tint = Color(0xFF64748B),
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+                                                }
                                                 OutlinedTextField(
                                                     value = inlineSpecName,
                                                     onValueChange = { inlineSpecName = it },
@@ -1397,38 +1414,74 @@ fun SharedSmartCreateScreen(
                                                     }
                                                 }
 
-                                                Surface(
-                                                    shape = RoundedCornerShape(12.dp),
-                                                    color = Color(0xFFF8FAFC),
-                                                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                                                    modifier = Modifier.fillMaxWidth()
-                                                ) {
-                                                    Row(
-                                                        modifier = Modifier.padding(12.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                BoxWithConstraints {
+                                                    val compact = maxWidth < 420.dp
+                                                    Surface(
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        color = Color(0xFFF8FAFC),
+                                                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                                                        modifier = Modifier.fillMaxWidth()
                                                     ) {
-                                                        Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF4F46E5), modifier = Modifier.size(32.dp)) {
-                                                            Box(contentAlignment = Alignment.Center) {
-                                                                Text("#", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                                            }
-                                                        }
-                                                        Column(modifier = Modifier.weight(1f)) {
-                                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                                Text("Numeric Comparison", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF0F172A))
-                                                                Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFE2E8F0)) {
-                                                                    Text(
-                                                                        if (inlineIsNumeric) "Number ON" else "Number OFF",
-                                                                        fontSize = 10.sp,
-                                                                        fontWeight = FontWeight.Bold,
-                                                                        color = Color(0xFF334155),
-                                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                                                    )
+                                                        if (compact) {
+                                                            Column(
+                                                                modifier = Modifier.padding(12.dp),
+                                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                            ) {
+                                                                Row(
+                                                                    verticalAlignment = Alignment.CenterVertically,
+                                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                                ) {
+                                                                    Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF4F46E5), modifier = Modifier.size(32.dp)) {
+                                                                        Box(contentAlignment = Alignment.Center) {
+                                                                            Text("#", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                                                        }
+                                                                    }
+                                                                    Column(modifier = Modifier.weight(1f)) {
+                                                                        Text("Numeric Comparison", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF0F172A))
+                                                                        Text(
+                                                                            if (inlineIsNumeric) "Number ON" else "Number OFF",
+                                                                            fontSize = 10.sp,
+                                                                            fontWeight = FontWeight.Bold,
+                                                                            color = Color(0xFF334155)
+                                                                        )
+                                                                    }
+                                                                    Switch(checked = inlineIsNumeric, onCheckedChange = { inlineIsNumeric = it })
                                                                 }
+                                                                Text(
+                                                                    "Enables numerical comparison bar and Best value logic",
+                                                                    fontSize = 11.sp,
+                                                                    color = Color(0xFF64748B)
+                                                                )
                                                             }
-                                                            Text("Enables numerical comparison bar and Best value logic", fontSize = 11.sp, color = Color(0xFF64748B))
+                                                        } else {
+                                                            Row(
+                                                                modifier = Modifier.padding(12.dp),
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                            ) {
+                                                                Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF4F46E5), modifier = Modifier.size(32.dp)) {
+                                                                    Box(contentAlignment = Alignment.Center) {
+                                                                        Text("#", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                                                    }
+                                                                }
+                                                                Column(modifier = Modifier.weight(1f)) {
+                                                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                                        Text("Numeric Comparison", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF0F172A))
+                                                                        Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFE2E8F0)) {
+                                                                            Text(
+                                                                                if (inlineIsNumeric) "Number ON" else "Number OFF",
+                                                                                fontSize = 10.sp,
+                                                                                fontWeight = FontWeight.Bold,
+                                                                                color = Color(0xFF334155),
+                                                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                                            )
+                                                                        }
+                                                                    }
+                                                                    Text("Enables numerical comparison bar and Best value logic", fontSize = 11.sp, color = Color(0xFF64748B))
+                                                                }
+                                                                Switch(checked = inlineIsNumeric, onCheckedChange = { inlineIsNumeric = it })
+                                                            }
                                                         }
-                                                        Switch(checked = inlineIsNumeric, onCheckedChange = { inlineIsNumeric = it })
                                                     }
                                                 }
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -12,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -37,6 +39,7 @@ fun ProductCompareSharedApp() {
     val viewModel = remember { SharedViewModel() }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     val products by viewModel.products.collectAsState()
     val specifications by viewModel.specifications.collectAsState()
@@ -96,6 +99,17 @@ fun ProductCompareSharedApp() {
     ) {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
+            floatingActionButton = {
+                if (WindowInsets.ime.getBottom(LocalDensity.current) > 0) {
+                    SmallFloatingActionButton(
+                        onClick = { keyboardController?.hide() },
+                        containerColor = Color(0xFF0F172A),
+                        contentColor = Color.White
+                    ) {
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Dismiss keyboard")
+                    }
+                }
+            },
             topBar = {
                 SharedDesktopNavbar(
                     activeTab = activeTab,

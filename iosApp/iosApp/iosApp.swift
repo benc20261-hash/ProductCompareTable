@@ -6,7 +6,7 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .ignoresSafeArea()
+                .ignoresSafeArea(.container, edges: .all)
         }
     }
 }
@@ -22,6 +22,6 @@ struct ComposeView: UIViewControllerRepresentable {
 struct ContentView: View {
     var body: some View {
         ComposeView()
-            .ignoresSafeArea()
+            .ignoresSafeArea(.container, edges: .all)
     }
 }

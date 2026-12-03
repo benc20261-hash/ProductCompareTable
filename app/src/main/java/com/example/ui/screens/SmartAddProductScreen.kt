@@ -1695,12 +1695,29 @@ fun SmartAddProductScreen(
                                         ) {
                                             // 1. Specification Field
                                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Text(
-                                                    "Specification",
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 13.sp,
-                                                    color = Color(0xFF0F172A)
-                                                )
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Text(
+                                                        "Specification",
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 13.sp,
+                                                        color = Color(0xFF0F172A)
+                                                    )
+                                                    IconButton(
+                                                        onClick = { activeInlineEditKey = null },
+                                                        modifier = Modifier.size(32.dp)
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Default.Close,
+                                                            contentDescription = "Close specification editor",
+                                                            tint = Color(0xFF64748B),
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+                                                }
                                                 OutlinedTextField(
                                                     value = specName,
                                                     onValueChange = {},
@@ -1784,37 +1801,27 @@ fun SmartAddProductScreen(
                                             }
 
                                             // 3. Numeric Comparison Card
-                                            Surface(
-                                                shape = RoundedCornerShape(12.dp),
-                                                color = Color(0xFFFAFAFD),
-                                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalAlignment = Alignment.CenterVertically
+                                            BoxWithConstraints {
+                                                val compact = maxWidth < 420.dp
+                                                Surface(
+                                                    shape = RoundedCornerShape(12.dp),
+                                                    color = Color(0xFFFAFAFD),
+                                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                                                    modifier = Modifier.fillMaxWidth()
                                                 ) {
-                                                    Row(
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                                    ) {
-                                                        Surface(
-                                                            shape = RoundedCornerShape(8.dp),
-                                                            color = Color(0xFF4F46E5),
-                                                            modifier = Modifier.size(36.dp)
-                                                        ) {
-                                                            Box(contentAlignment = Alignment.Center) {
-                                                                Text(
-                                                                    text = "#",
-                                                                    color = Color.White,
-                                                                    fontSize = 15.sp,
-                                                                    fontWeight = FontWeight.ExtraBold
-                                                                )
-                                                            }
-                                                        }
+                                                    val switch = @Composable {
+                                                        Switch(
+                                                            checked = inlineIsNumeric,
+                                                            onCheckedChange = { inlineIsNumeric = it },
+                                                            colors = SwitchDefaults.colors(
+                                                                checkedThumbColor = Color.White,
+                                                                checkedTrackColor = Color(0xFF4F46E5),
+                                                                uncheckedThumbColor = Color.White,
+                                                                uncheckedTrackColor = Color(0xFFCBD5E1)
+                                                            )
+                                                        )
+                                                    }
+                                                    val heading = @Composable {
                                                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                                             Row(
                                                                 verticalAlignment = Alignment.CenterVertically,
@@ -1846,17 +1853,70 @@ fun SmartAddProductScreen(
                                                             )
                                                         }
                                                     }
-
-                                                    Switch(
-                                                        checked = inlineIsNumeric,
-                                                        onCheckedChange = { inlineIsNumeric = it },
-                                                        colors = SwitchDefaults.colors(
-                                                            checkedThumbColor = Color.White,
-                                                            checkedTrackColor = Color(0xFF4F46E5),
-                                                            uncheckedThumbColor = Color.White,
-                                                            uncheckedTrackColor = Color(0xFFCBD5E1)
-                                                        )
-                                                    )
+                                                    if (compact) {
+                                                        Column(
+                                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                        ) {
+                                                            Row(
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                            ) {
+                                                                Surface(
+                                                                    shape = RoundedCornerShape(8.dp),
+                                                                    color = Color(0xFF4F46E5),
+                                                                    modifier = Modifier.size(36.dp)
+                                                                ) {
+                                                                    Box(contentAlignment = Alignment.Center) {
+                                                                        Text("#", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                                                                    }
+                                                                }
+                                                                Column(
+                                                                    modifier = Modifier.weight(1f),
+                                                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                                ) {
+                                                                    Text(
+                                                                        "Numeric Comparison",
+                                                                        fontWeight = FontWeight.Bold,
+                                                                        fontSize = 13.sp,
+                                                                        color = Color(0xFF0F172A)
+                                                                    )
+                                                                    Text(
+                                                                        if (inlineIsNumeric) "Number ON" else "Number OFF",
+                                                                        fontSize = 10.sp,
+                                                                        fontWeight = FontWeight.Bold,
+                                                                        color = if (inlineIsNumeric) Color(0xFF4F46E5) else Color(0xFF64748B)
+                                                                    )
+                                                                }
+                                                                switch()
+                                                            }
+                                                            Text(
+                                                                "Enables numerical comparison bar and Best value logic",
+                                                                fontSize = 11.sp,
+                                                                color = Color(0xFF64748B)
+                                                            )
+                                                        }
+                                                    } else {
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Surface(
+                                                                shape = RoundedCornerShape(8.dp),
+                                                                color = Color(0xFF4F46E5),
+                                                                modifier = Modifier.size(36.dp)
+                                                            ) {
+                                                                Box(contentAlignment = Alignment.Center) {
+                                                                    Text("#", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                                                                }
+                                                            }
+                                                            Box(Modifier.weight(1f)) { heading() }
+                                                            switch()
+                                                        }
+                                                    }
                                                 }
                                             }
 
