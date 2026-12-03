@@ -75,9 +75,13 @@ fun SharedReviewsScreen(
     onReviewEditorVisibilityChanged: (Boolean) -> Unit = {},
     launchUpNoteImport: Boolean = false,
     onUpNoteImportRequestHandled: () -> Unit = {},
+    initialReviewId: String? = null,
+    onInitialReviewHandled: () -> Unit = {},
+    onCloseInitialReview: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedReview by remember { mutableStateOf<ReviewItem?>(null) }
+    var openedFromProductDetail by remember { mutableStateOf(false) }
     var editingReview by remember { mutableStateOf<ReviewItem?>(null) }
     var isCreatingNew by remember { mutableStateOf(preselectedProductId != null) }
 
@@ -94,6 +98,23 @@ fun SharedReviewsScreen(
 
     SideEffect {
         onReviewEditorVisibilityChanged(isCreatingNew || editingReview != null)
+    }
+
+    LaunchedEffect(initialReviewId, reviews) {
+        val requestedId = initialReviewId ?: return@LaunchedEffect
+        reviews.firstOrNull { it.id == requestedId }?.let { review ->
+            selectedReview = review
+            openedFromProductDetail = true
+            onInitialReviewHandled()
+        }
+    }
+
+    val closeReview = {
+        selectedReview = null
+        if (openedFromProductDetail) {
+            openedFromProductDetail = false
+            onCloseInitialReview()
+        }
     }
 
     val scope = rememberCoroutineScope()
@@ -611,7 +632,7 @@ fun SharedReviewsScreen(
                         products = products,
                         onEdit = { editingReview = activeReview },
                         onDelete = { reviewToDelete = activeReview },
-                        onClose = { selectedReview = null },
+                        onClose = closeReview,
                         onProductClick = onProductClick,
                         onOpenLightbox = { imgs, idx ->
                             lightboxImages = imgs
@@ -630,7 +651,7 @@ fun SharedReviewsScreen(
                 products = products,
                 onEdit = { editingReview = activeReview },
                 onDelete = { reviewToDelete = activeReview },
-                onClose = { selectedReview = null },
+                onClose = closeReview,
                 onProductClick = onProductClick,
                 onOpenLightbox = { imgs, idx ->
                     lightboxImages = imgs

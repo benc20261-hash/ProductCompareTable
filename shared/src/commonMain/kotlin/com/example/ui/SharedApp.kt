@@ -51,6 +51,8 @@ fun ProductCompareSharedApp() {
     var viewingProductDetail by remember { mutableStateOf<ProductItem?>(null) }
     var isCreatingNewProduct by remember { mutableStateOf(false) }
     var reviewPreselectedProductId by remember { mutableStateOf<String?>(null) }
+    var reviewToOpenFromProduct by remember { mutableStateOf<String?>(null) }
+    var returnToProductDetail by remember { mutableStateOf<ProductItem?>(null) }
     var fontScalePercent by rememberSaveable { mutableIntStateOf(100) }
     var lastSavedBackupName by remember { mutableStateOf<String?>(null) }
     var launchUpNoteImport by remember { mutableStateOf(false) }
@@ -106,6 +108,8 @@ fun ProductCompareSharedApp() {
                             selectedProductForWorkspace = null
                             viewingProductDetail = null
                             reviewPreselectedProductId = null
+                            reviewToOpenFromProduct = null
+                            returnToProductDetail = null
                             activeTab = it
                         },
                         productCount = products.size,
@@ -136,6 +140,8 @@ fun ProductCompareSharedApp() {
                                     selectedProductForWorkspace = null
                                     viewingProductDetail = null
                                     reviewPreselectedProductId = null
+                                    reviewToOpenFromProduct = null
+                                    returnToProductDetail = null
                                     activeTab = it
                                 }
                             )
@@ -219,6 +225,13 @@ fun ProductCompareSharedApp() {
                         activeTab = SharedNavTab.REVIEWS
                     },
                     onDismiss = { viewingProductDetail = null },
+                    onReviewClick = { review ->
+                        returnToProductDetail = liveProduct
+                        reviewToOpenFromProduct = review.id
+                        reviewPreselectedProductId = null
+                        viewingProductDetail = null
+                        activeTab = SharedNavTab.REVIEWS
+                    },
                     modifier = Modifier.fillMaxSize().padding(paddingValues)
                 )
             } else {
@@ -240,6 +253,13 @@ fun ProductCompareSharedApp() {
                         onDeleteProduct = { viewModel.deleteProduct(it) },
                         onAddReview = { p -> reviewPreselectedProductId = p.id; activeTab = SharedNavTab.REVIEWS },
                         onNavigateToCompare = { activeTab = SharedNavTab.COMPARE },
+                        onReviewClick = { product, review ->
+                            returnToProductDetail = product
+                            reviewToOpenFromProduct = review.id
+                            reviewPreselectedProductId = null
+                            viewingProductDetail = null
+                            activeTab = SharedNavTab.REVIEWS
+                        },
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(paddingValues)
@@ -304,11 +324,25 @@ fun ProductCompareSharedApp() {
                         products = products,
                         onAddReview = { viewModel.addReview(it) },
                         onDeleteReview = { viewModel.deleteReview(it) },
-                        onProductClick = { viewingProductDetail = it },
+                        onProductClick = {
+                            returnToProductDetail = null
+                            reviewToOpenFromProduct = null
+                            viewingProductDetail = it
+                        },
                         preselectedProductId = reviewPreselectedProductId,
                         onReviewEditorVisibilityChanged = { isReviewEditorVisible = it },
                         launchUpNoteImport = launchUpNoteImport,
                         onUpNoteImportRequestHandled = { launchUpNoteImport = false },
+                        initialReviewId = reviewToOpenFromProduct,
+                        onInitialReviewHandled = { reviewToOpenFromProduct = null },
+                        onCloseInitialReview = {
+                            val productToRestore = returnToProductDetail
+                            returnToProductDetail = null
+                            if (productToRestore != null) {
+                                viewingProductDetail = products.find { it.id == productToRestore.id } ?: productToRestore
+                                activeTab = SharedNavTab.CATALOG
+                            }
+                        },
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(paddingValues)

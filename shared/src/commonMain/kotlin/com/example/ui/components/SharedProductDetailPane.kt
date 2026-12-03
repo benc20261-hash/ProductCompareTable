@@ -55,7 +55,8 @@ fun SharedProductDetailPane(
     onAddReview: () -> Unit,
     modifier: Modifier = Modifier,
     onDismiss: (() -> Unit)? = null,
-    isTwoPane: Boolean = false
+    isTwoPane: Boolean = false,
+    onReviewClick: (ReviewItem) -> Unit = {}
 ) {
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var activeLightboxImages by remember { mutableStateOf<List<PictureItem>?>(null) }
@@ -671,7 +672,9 @@ fun SharedProductDetailPane(
                                         }
 
                                         Card(
-                                            modifier = Modifier.fillMaxWidth(),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable { onReviewClick(review) },
                                             shape = RoundedCornerShape(12.dp),
                                             colors = CardDefaults.cardColors(containerColor = Color.White),
                                             border = BorderStroke(1.dp, Color(0xFFE2E8F0))

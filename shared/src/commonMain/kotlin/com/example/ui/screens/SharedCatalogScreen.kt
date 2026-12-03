@@ -71,7 +71,8 @@ fun SharedCatalogScreen(
     onSmartCreateClick: () -> Unit = {},
     onDeleteProduct: (String) -> Unit = {},
     onAddReview: (ProductItem) -> Unit = {},
-    onNavigateToCompare: () -> Unit = {}
+    onNavigateToCompare: () -> Unit = {},
+    onReviewClick: (ProductItem, ReviewItem) -> Unit = { _, _ -> }
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedTagOrBrand by remember { mutableStateOf<String?>("All") }
@@ -170,7 +171,8 @@ fun SharedCatalogScreen(
                         onAddReview = { onAddReview(activeSelected) },
                         onDismiss = { selectedProduct = null },
                         isTwoPane = true,
-                        modifier = paneModifier
+                        modifier = paneModifier,
+                        onReviewClick = { review -> onReviewClick(activeSelected, review) }
                     )
                 }
             )
@@ -194,7 +196,8 @@ fun SharedCatalogScreen(
                 onAddReview = { onAddReview(activeSelected) },
                 onDismiss = { selectedProduct = null },
                 isTwoPane = false,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                onReviewClick = { review -> onReviewClick(activeSelected, review) }
             )
         } else {
             CatalogListPane(
