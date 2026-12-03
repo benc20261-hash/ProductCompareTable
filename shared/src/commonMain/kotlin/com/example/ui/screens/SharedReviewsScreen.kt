@@ -45,6 +45,8 @@ import com.example.model.ReviewItem
 import com.example.model.detectDeviceCategory
 import com.example.model.resolveSharedImageModel
 import com.example.ui.components.CrossPlatformReviewRenderer
+import com.example.ui.components.SharedHtmlReviewImportDialog
+import com.example.ui.components.SharedImportedReviewDraft
 import com.example.ui.components.SharedReviewHeaderData
 import com.example.ui.components.SharedReviewHtmlView
 import com.example.ui.components.SharedReviewProductData
@@ -83,6 +85,7 @@ fun SharedReviewsScreen(
     var isProductDropdownOpen by remember { mutableStateOf(false) }
     var reviewToDelete by remember { mutableStateOf<ReviewItem?>(null) }
     var importError by remember { mutableStateOf<String?>(null) }
+    var pendingImportDrafts by remember { mutableStateOf<List<SharedImportedReviewDraft>?>(null) }
 
     var lightboxImages by remember { mutableStateOf<List<PictureItem>>(emptyList()) }
     var lightboxInitialIndex by remember { mutableIntStateOf(0) }
@@ -108,23 +111,18 @@ fun SharedReviewsScreen(
                             else -> error("Choose an UpNote ZIP archive or an HTML file.")
                         }
                     }
-                    val nextNum = (reviews.maxOfOrNull { it.reviewNumber } ?: 0) + 1
-                    val importedReviews = drafts.mapIndexed { index, draft ->
-                        val product = products.firstOrNull { it.id == preselectedProductId }
-                        ReviewItem(
-                            id = "rev_${Random.nextLong(100000000, 999999999)}",
-                            reviewNumber = nextNum + index,
+                    val defaultProduct = products.firstOrNull { it.id == preselectedProductId }
+                    pendingImportDrafts = drafts.map { draft ->
+                        SharedImportedReviewDraft(
                             title = draft.title,
-                            body = draft.bodyHtml,
-                            authorName = "UpNote Import",
+                            bodyHtml = draft.bodyHtml,
+                            pictures = draft.pictures,
+                            sourceName = draft.sourceName,
+                            assignedProductId = defaultProduct?.id,
                             rating = 5,
-                            productIds = product?.let { listOf(it.id) }.orEmpty(),
-                            productTitles = product?.let { listOf(it.name) }.orEmpty(),
-                            pictures = draft.pictures
+                            authorName = "UpNote Reviewer"
                         )
                     }
-                    importedReviews.forEach(onAddReview)
-                    selectedReview = importedReviews.lastOrNull()
                 } catch (error: Exception) {
                     if (error is CancellationException) throw error
                     importError = error.message?.takeIf { it.isNotBlank() }
@@ -133,6 +131,34 @@ fun SharedReviewsScreen(
                 }
             }
         }
+    }
+
+    pendingImportDrafts?.let { drafts ->
+        SharedHtmlReviewImportDialog(
+            drafts = drafts,
+            products = products,
+            onConfirmImport = { confirmedDrafts ->
+                val nextNum = (reviews.maxOfOrNull { it.reviewNumber } ?: 0) + 1
+                val importedReviews = confirmedDrafts.mapIndexed { index, draft ->
+                    val targetProduct = products.find { it.id == draft.assignedProductId }
+                    ReviewItem(
+                        id = "rev_${Random.nextLong(100000000, 999999999)}",
+                        reviewNumber = nextNum + index,
+                        title = draft.title.ifBlank { "Imported Review #${nextNum + index}" },
+                        body = draft.bodyHtml,
+                        authorName = draft.authorName.ifBlank { "UpNote Reviewer" },
+                        rating = draft.rating.coerceIn(1, 5),
+                        productIds = targetProduct?.let { listOf(it.id) }.orEmpty(),
+                        productTitles = targetProduct?.let { listOf(it.name) }.orEmpty(),
+                        pictures = draft.pictures
+                    )
+                }
+                importedReviews.forEach(onAddReview)
+                selectedReview = importedReviews.lastOrNull()
+                pendingImportDrafts = null
+            },
+            onDismiss = { pendingImportDrafts = null }
+        )
     }
 
     if (lightboxImages.isNotEmpty() && !isCreatingNew && editingReview == null) {
