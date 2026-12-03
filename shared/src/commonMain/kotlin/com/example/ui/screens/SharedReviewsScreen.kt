@@ -73,6 +73,8 @@ fun SharedReviewsScreen(
     onProductClick: (ProductItem) -> Unit = {},
     preselectedProductId: String? = null,
     onReviewEditorVisibilityChanged: (Boolean) -> Unit = {},
+    launchUpNoteImport: Boolean = false,
+    onUpNoteImportRequestHandled: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedReview by remember { mutableStateOf<ReviewItem?>(null) }
@@ -118,9 +120,10 @@ fun SharedReviewsScreen(
                             bodyHtml = draft.bodyHtml,
                             pictures = draft.pictures,
                             sourceName = draft.sourceName,
-                            assignedProductId = defaultProduct?.id,
+                            assignedProductId = defaultProduct?.id
+                                ?: UpNoteReviewImporter.suggestMatchingProduct(draft.title, draft.bodyHtml, products)?.id,
                             rating = 5,
-                            authorName = "UpNote Reviewer"
+                            authorName = "UpNote Import"
                         )
                     }
                 } catch (error: Exception) {
@@ -130,6 +133,13 @@ fun SharedReviewsScreen(
                         ?: "Could not import the selected file."
                 }
             }
+        }
+    }
+
+    LaunchedEffect(launchUpNoteImport) {
+        if (launchUpNoteImport) {
+            htmlImportPicker.launch()
+            onUpNoteImportRequestHandled()
         }
     }
 
@@ -681,7 +691,13 @@ fun SharedReviewViewerPane(
     }
 
     Surface(modifier = modifier.fillMaxSize(), color = Color.White) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = if (isTwoPane) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+            }
+        ) {
             // Top bar: Title + subtitle, Zoom [- 105% +], Edit dark button, Delete, Close
             Surface(color = Color.White, border = BorderStroke(1.dp, Color(0xFFE2E8F0)), modifier = Modifier.fillMaxWidth()) {
                 Row(

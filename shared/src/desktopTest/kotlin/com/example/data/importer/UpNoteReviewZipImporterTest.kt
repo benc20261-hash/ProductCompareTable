@@ -38,4 +38,31 @@ class UpNoteReviewZipImporterTest {
             draft.pictures.forEach { FileSystem.SYSTEM.delete(it.url.toPath()) }
         }
     }
+
+    @Test
+    fun importsUnlinkedPicturesFromReviewAssetFolders() {
+        val archiveBytes = ByteArrayOutputStream().use { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("review/note.html"))
+                zip.write(
+                    """<html><body><p>Review text</p></body></html>"""
+                        .encodeToByteArray()
+                )
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry("review/images/screenshot.png"))
+                zip.write(byteArrayOf(1, 2, 3, 4))
+                zip.closeEntry()
+            }
+            output.toByteArray()
+        }
+
+        val draft = UpNoteReviewImporter.importZip("upnote-export.zip", archiveBytes).single()
+        try {
+            assertEquals(1, draft.pictures.size)
+            assertContains(draft.bodyHtml, "Attached Photos &amp; Screenshots")
+            assertContains(draft.bodyHtml, "file://")
+        } finally {
+            draft.pictures.forEach { FileSystem.SYSTEM.delete(it.url.toPath()) }
+        }
+    }
 }

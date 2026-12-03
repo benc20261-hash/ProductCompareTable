@@ -1444,7 +1444,7 @@ fun SharedSmartCreateScreen(
                                                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                         items(inlineSpecPictures.size) { picIdx ->
                                                             val pic = inlineSpecPictures[picIdx]
-                                                            Box(modifier = Modifier.size(72.dp)) {
+                                                            Box(modifier = Modifier.size(width = 170.dp, height = 115.dp)) {
                                                                 AsyncImage(
                                                                     model = resolveSharedImageModel(pic.url, pic.name),
                                                                     contentDescription = pic.name,
@@ -1532,6 +1532,14 @@ fun SharedSmartCreateScreen(
                                                             Text("Save", color = Color.White, fontWeight = FontWeight.Bold)
                                                         }
                                                     }
+                                                    TextButton(
+                                                        onClick = { activeInlineEditKey = null },
+                                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                                                    ) {
+                                                        Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color(0xFF475569))
+                                                        Spacer(Modifier.width(4.dp))
+                                                        Text("Cancel", fontSize = 12.sp, color = Color(0xFF475569), fontWeight = FontWeight.Medium)
+                                                    }
                                                     OutlinedButton(
                                                         onClick = { modalSpecItem = Triple(p, specName, s) },
                                                         shape = RoundedCornerShape(10.dp),
@@ -1563,7 +1571,7 @@ fun SharedSmartCreateScreen(
                                                         contentDescription = pic.name,
                                                         contentScale = ContentScale.Crop,
                                                         modifier = Modifier
-                                                            .size(80.dp)
+                                                            .size(width = 170.dp, height = 115.dp)
                                                             .clip(RoundedCornerShape(8.dp))
                                                             .background(Color(0xFFF8FAFC))
                                                             .clickable {

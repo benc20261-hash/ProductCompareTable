@@ -1,10 +1,12 @@
 package com.example.data.importer
 
+import com.example.model.ProductItem
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class UpNoteReviewImporterTest {
     @Test
@@ -44,6 +46,46 @@ class UpNoteReviewImporterTest {
 
         assertEquals("my-upnote-export", draft.title)
         assertEquals("<p>A note body</p>", draft.bodyHtml)
+    }
+
+    @Test
+    fun usesHeadingWhenUpNoteTitleIsGenericAndRemovesDuplicateHeading() {
+        val draft = UpNoteReviewImporter.importHtml(
+            fileName = "note.html",
+            html = """
+                <html>
+                  <head><title>UpNote</title></head>
+                  <body><h1>My Product Review</h1><p>Useful review text.</p></body>
+                </html>
+            """.trimIndent()
+        )
+
+        assertEquals("My Product Review", draft.title)
+        assertFalse(draft.bodyHtml.contains("<h1", ignoreCase = true))
+        assertTrue(draft.bodyHtml.contains("Useful review text."))
+    }
+
+    @Test
+    fun suggestsProductsFromReviewTitleBeforeBody() {
+        val apple = ProductItem(id = "apple", name = "Phone X", brand = "Apple")
+        val samsung = ProductItem(id = "samsung", name = "Phone Y", brand = "Samsung")
+
+        assertEquals(
+            "apple",
+            UpNoteReviewImporter.suggestMatchingProduct(
+                title = "A review of Phone X and Phone Y",
+                bodyHtml = "",
+                products = listOf(apple, samsung)
+            )?.id
+        )
+        assertEquals(
+            "samsung",
+            UpNoteReviewImporter.suggestMatchingProduct(
+                title = "My Samsung experience",
+                bodyHtml = "",
+                products = listOf(apple, samsung)
+            )?.id
+        )
     }
 
     @Test

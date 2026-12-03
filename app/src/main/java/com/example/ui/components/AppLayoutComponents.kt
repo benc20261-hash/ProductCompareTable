@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -272,107 +273,177 @@ fun DashedDropzoneBox(
     onAppLibraryClick: (() -> Unit)? = null,
     testTag: String = "dashed_dropzone_box"
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFFFAFAFA))
-            .border(
-                width = 1.dp,
-                color = Color(0xFFCBD5E1),
-                shape = RoundedCornerShape(14.dp)
-            )
-            .padding(vertical = 16.dp, horizontal = 14.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val stackActions = maxWidth < 480.dp
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFFFAFAFA))
+                .border(
+                    width = 1.dp,
+                    color = Color(0xFFCBD5E1),
+                    shape = RoundedCornerShape(14.dp)
+                )
+                .padding(vertical = 16.dp, horizontal = 14.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Default.CloudUpload,
-                contentDescription = null,
-                tint = Color(0xFF94A3B8),
-                modifier = Modifier.size(32.dp)
-            )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Button(
-                    onClick = onPickClick,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0F172A)),
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    modifier = Modifier.testTag(testTag)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Image,
-                        contentDescription = null,
-                        tint = Color(0xFF475569),
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(buttonText, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF0F172A))
-                }
+                Icon(
+                    imageVector = Icons.Default.CloudUpload,
+                    contentDescription = null,
+                    tint = Color(0xFF94A3B8),
+                    modifier = Modifier.size(32.dp)
+                )
 
-                if (onBrowseFilesClick != null) {
-                    androidx.compose.material3.OutlinedButton(
-                        onClick = onBrowseFilesClick,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
-                        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFF1F5F9)),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                        modifier = Modifier.testTag("${testTag}_browse_files")
+                if (stackActions) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.FolderOpen,
-                            contentDescription = null,
-                            tint = Color(0xFF475569),
-                            modifier = Modifier.size(16.dp)
+                        DashedDropzoneActionButton(
+                            text = buttonText,
+                            icon = Icons.Default.Image,
+                            onClick = onPickClick,
+                            testTag = testTag,
+                            modifier = Modifier.fillMaxWidth(),
+                            centered = true,
+                            primary = true
                         )
-                        Spacer(Modifier.width(6.dp))
-                        Text(browseFilesText, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF0F172A))
-                    }
-                }
-            }
 
-            if (onAppLibraryClick != null) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFFEEF2FF),
-                    border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
-                    modifier = Modifier.clickable { onAppLibraryClick() }
-                ) {
+                        if (onBrowseFilesClick != null) {
+                            DashedDropzoneActionButton(
+                                text = browseFilesText,
+                                icon = Icons.Default.FolderOpen,
+                                onClick = onBrowseFilesClick,
+                                testTag = "${testTag}_browse_files",
+                                modifier = Modifier.fillMaxWidth(),
+                                centered = true,
+                                primary = false
+                            )
+                        }
+                    }
+                } else {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Collections,
-                            contentDescription = null,
-                            tint = Color(0xFF4F46E5),
-                            modifier = Modifier.size(14.dp)
+                        DashedDropzoneActionButton(
+                            text = buttonText,
+                            icon = Icons.Default.Image,
+                            onClick = onPickClick,
+                            testTag = testTag,
+                            modifier = Modifier,
+                            centered = false,
+                            primary = true
                         )
-                        Text(
-                            "Or pick from App Photo Library",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF4F46E5)
-                        )
+
+                        if (onBrowseFilesClick != null) {
+                            DashedDropzoneActionButton(
+                                text = browseFilesText,
+                                icon = Icons.Default.FolderOpen,
+                                onClick = onBrowseFilesClick,
+                                testTag = "${testTag}_browse_files",
+                                modifier = Modifier,
+                                centered = false,
+                                primary = false
+                            )
+                        }
                     }
                 }
-            }
 
+                if (onAppLibraryClick != null) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFFEEF2FF),
+                        border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                        modifier = (if (stackActions) Modifier.fillMaxWidth() else Modifier).clickable { onAppLibraryClick() }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            horizontalArrangement = if (stackActions) Arrangement.Center else Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Default.Collections, contentDescription = null, tint = Color(0xFF4F46E5), modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                "Or pick from App Photo Library",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF4F46E5),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    helperText,
+                    fontSize = 11.sp,
+                    color = Color(0xFF64748B),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashedDropzoneActionButton(
+    text: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier,
+    centered: Boolean,
+    primary: Boolean
+) {
+    val content: @Composable RowScope.() -> Unit = {
+        Row(
+            modifier = if (centered) Modifier.fillMaxWidth() else Modifier,
+            horizontalArrangement = if (centered) Arrangement.Center else Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = Color(0xFF475569), modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
             Text(
-                helperText,
-                fontSize = 11.sp,
-                color = Color(0xFF64748B)
+                text,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                color = Color(0xFF0F172A),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
+    }
+
+    if (primary) {
+        Button(
+            onClick = onClick,
+            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0F172A)),
+            shape = RoundedCornerShape(10.dp),
+            border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            modifier = modifier.testTag(testTag),
+            content = content
+        )
+    } else {
+        OutlinedButton(
+            onClick = onClick,
+            shape = RoundedCornerShape(10.dp),
+            border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFF1F5F9)),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            modifier = modifier.testTag(testTag),
+            content = content
+        )
     }
 }
 
@@ -385,12 +456,13 @@ fun PhotoThumbnailItem(
     onPhotoClick: () -> Unit,
     modifier: Modifier = Modifier,
     onRemoveClick: (() -> Unit)? = null,
-    size: Dp = 120.dp
+    size: Dp = 120.dp,
+    height: Dp = size
 ) {
     val context = LocalContext.current
     Box(
         modifier = modifier
-            .size(size)
+            .size(width = size, height = height)
             .clip(RoundedCornerShape(12.dp))
             .background(Color(0xFFF8FAFC))
             .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(12.dp))

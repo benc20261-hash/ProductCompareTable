@@ -1927,7 +1927,8 @@ fun SmartCreateScreen(
                                                                     specLightboxIndex = picIdx
                                                                 },
                                                                 onRemoveClick = { inlineSpecPictures.removeAt(picIdx) },
-                                                                size = 120.dp
+                                                                size = 170.dp,
+                                                                height = 115.dp
                                                             )
                                                         }
                                                     }
@@ -2027,7 +2028,8 @@ fun SmartCreateScreen(
                                                             specLightboxImages = existingSpec.pictures
                                                             specLightboxIndex = picIdx
                                                         },
-                                                        size = 100.dp
+                                                        size = 170.dp,
+                                                        height = 115.dp
                                                     )
                                                 }
                                             }

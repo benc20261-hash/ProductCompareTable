@@ -2,6 +2,7 @@ package com.example.data.importer
 
 import com.example.data.CrossPlatformBackupManager
 import com.example.model.PictureItem
+import com.example.model.ProductItem
 import com.example.model.localFileUrl
 import com.example.shared.getPlatformInfo
 import com.fleeksoft.ksoup.Ksoup
@@ -27,6 +28,20 @@ object UpNoteReviewImporter {
 
     fun importHtml(fileName: String, html: String): UpNoteReviewDraft =
         normalizeDocument(fileName, html, emptyMap())
+
+    fun suggestMatchingProduct(
+        title: String,
+        bodyHtml: String,
+        products: List<ProductItem>
+    ): ProductItem? {
+        val lowerTitle = title.lowercase()
+        val lowerBody = bodyHtml.take(500).lowercase()
+        val namedProducts = products.filter { it.name.isNotBlank() }
+
+        return namedProducts.firstOrNull { lowerTitle.contains(it.name.lowercase()) }
+            ?: products.firstOrNull { it.brand.isNotBlank() && lowerTitle.contains(it.brand.lowercase()) }
+            ?: namedProducts.firstOrNull { lowerBody.contains(it.name.lowercase()) }
+    }
 
     fun importZip(fileName: String, bytes: ByteArray): List<UpNoteReviewDraft> {
         require(bytes.isNotEmpty()) { "The selected archive is empty." }
@@ -135,6 +150,7 @@ object UpNoteReviewImporter {
         }
 
         val pictures = mutableListOf<PictureItem>()
+        val referencedImagePaths = mutableSetOf<Path>()
         val uniqueArchiveImages = archiveEntries.keys
             .groupBy { it.substringAfterLast('/').lowercase() }
             .filterValues { it.size == 1 }
@@ -158,6 +174,7 @@ object UpNoteReviewImporter {
                         "The archive is missing an image referenced by ${currentHtmlPath.substringAfterLast('/')}: $originalSource"
                     }
                 )
+            referencedImagePaths += imagePath
             val imageSize = (archiveFileSystem ?: FileSystem.SYSTEM).metadata(imagePath).size ?: 0L
             require(imageSize in 1L..MaxImageBytes) {
                 "The referenced image ${imagePath.name} is empty or larger than the 32 MB limit."
@@ -173,9 +190,71 @@ object UpNoteReviewImporter {
             pictures += stored.copy(url = storedPath)
         }
 
-        val title = document.title().trim().ifBlank {
-            fileName.substringBeforeLast('.', fileName).ifBlank { "Imported UpNote Note" }
+        if (currentHtmlPath != null && archiveFileSystem != null) {
+            val noteDirectory = currentHtmlPath.substringBeforeLast('/', "").trim('/')
+            val prefix = if (noteDirectory.isBlank()) "" else "$noteDirectory/"
+            val assetDirectories = setOf("images", "attachments", "assets", "_files", "pics", "media", "img")
+            val imageExtensions = setOf("jpg", "jpeg", "png", "webp", "gif")
+            val looseImages = archiveEntries.entries.mapNotNull { (entryName, path) ->
+                val relativePath = entryName.removePrefix(prefix)
+                if (prefix.isNotEmpty() && relativePath == entryName) return@mapNotNull null
+                val parts = relativePath.split('/')
+                if (parts.size != 2 ||
+                    parts.first().lowercase() !in assetDirectories ||
+                    parts.last().substringAfterLast('.', "").lowercase() !in imageExtensions ||
+                    path in referencedImagePaths
+                ) {
+                    null
+                } else {
+                    path
+                }
+            }
+
+            if (looseImages.isNotEmpty()) {
+                val section = document.body()
+                    .appendElement("div")
+                    .addClass("imported-images-section")
+                section.appendElement("h3").text("Attached Photos & Screenshots")
+                looseImages.forEach { imagePath ->
+                    val imageSize = archiveFileSystem.metadata(imagePath).size ?: 0L
+                    require(imageSize in 1L..MaxImageBytes) {
+                        "The referenced image ${imagePath.name} is empty or larger than the 32 MB limit."
+                    }
+                    val stored = CrossPlatformBackupManager.savePictureBytesToStorage(
+                        bytes = archiveFileSystem.read(imagePath) { readByteArray() },
+                        originalName = imagePath.name
+                    )
+                    val storedPath = stored.url.removePrefix("file://")
+                    val stableSource = localFileUrl(storedPath)
+                    pictures += stored.copy(url = storedPath)
+                    section.appendElement("p")
+                        .appendElement("img")
+                        .attr("src", stableSource)
+                        .attr("alt", imagePath.name)
+                }
+            }
         }
+
+        val title = document.title().trim()
+            .takeUnless { it.isBlank() || it.equals("UpNote", ignoreCase = true) || it.equals("Untitled", ignoreCase = true) }
+            ?: document.selectFirst("h1")?.text()?.trim()?.takeIf { it.isNotBlank() }
+            ?: fileName.substringBeforeLast('.', fileName).ifBlank { "Imported UpNote Note" }
+
+        val firstBodyElement = document.body().children().firstOrNull()
+        if (firstBodyElement != null &&
+            firstBodyElement.tagName().lowercase() in setOf("h1", "h2")
+        ) {
+            val heading = firstBodyElement.text().trim().lowercase()
+            val normalizedTitle = title.trim().lowercase()
+            if (heading.isNotBlank() &&
+                (heading == normalizedTitle ||
+                    heading.contains(normalizedTitle) ||
+                    normalizedTitle.contains(heading))
+            ) {
+                firstBodyElement.remove()
+            }
+        }
+
         val body = document.body().html().trim().ifBlank { "<p></p>" }
         return UpNoteReviewDraft(
             title = title,

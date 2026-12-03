@@ -151,6 +151,7 @@ fun ProductCompareApp(viewModel: ProductCompareViewModel) {
 
         Scaffold(
             modifier = Modifier.fillMaxSize(),
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             containerColor = com.example.ui.theme.AppColors.CanvasBackground,
             topBar = {
                 if (isDesktopMode) {

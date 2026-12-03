@@ -53,6 +53,7 @@ fun ProductCompareSharedApp() {
     var reviewPreselectedProductId by remember { mutableStateOf<String?>(null) }
     var fontScalePercent by rememberSaveable { mutableIntStateOf(100) }
     var lastSavedBackupName by remember { mutableStateOf<String?>(null) }
+    var launchUpNoteImport by remember { mutableStateOf(false) }
 
     // Forward ViewModel snackbar messages to the host
     LaunchedEffect(snackbarMessage) {
@@ -93,7 +94,8 @@ fun ProductCompareSharedApp() {
         )
     ) {
         Scaffold(
-            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+            modifier = Modifier.fillMaxSize(),
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 if (!isReviewEditorVisible) {
@@ -305,6 +307,8 @@ fun ProductCompareSharedApp() {
                         onProductClick = { viewingProductDetail = it },
                         preselectedProductId = reviewPreselectedProductId,
                         onReviewEditorVisibilityChanged = { isReviewEditorVisible = it },
+                        launchUpNoteImport = launchUpNoteImport,
+                        onUpNoteImportRequestHandled = { launchUpNoteImport = false },
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(paddingValues)
@@ -341,6 +345,11 @@ fun ProductCompareSharedApp() {
                             )
                         },
                         onImport = { filePicker.launch() },
+                        onImportUpNote = {
+                            reviewPreselectedProductId = null
+                            activeTab = SharedNavTab.REVIEWS
+                            launchUpNoteImport = true
+                        },
                         onResetToSeedData = { viewModel.resetToSeedData() },
                         onClearAllData = { viewModel.clearAllData() },
                         onFreeUpStorage = { viewModel.freeUpStorage() },
