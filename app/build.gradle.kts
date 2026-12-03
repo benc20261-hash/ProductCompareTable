@@ -1,6 +1,31 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
 import java.io.File
 import java.util.Base64
+
+abstract class CopyReviewEditorAssets : DefaultTask() {
+  @get:InputDirectory
+  abstract val sourceDirectory: DirectoryProperty
+
+  @get:OutputDirectory
+  abstract val outputDirectory: DirectoryProperty
+
+  @TaskAction
+  fun copyEditorAssets() {
+    val source = sourceDirectory.get().asFile
+    val target = outputDirectory.get().asFile.resolve(
+      "composeResources/productcompare.shared.generated.resources/files"
+    )
+    target.mkdirs()
+    listOf("review-editor.js", "review-editor.css").forEach { filename ->
+      source.resolve(filename).copyTo(target.resolve(filename), overwrite = true)
+    }
+  }
+}
 
 plugins {
   alias(libs.plugins.android.application)
@@ -56,6 +81,19 @@ fun ensureDebugKeystore(): File {
 }
 
 ensureDebugKeystore()
+
+val copyReviewEditorAssets = tasks.register<CopyReviewEditorAssets>("copyReviewEditorAssets") {
+  sourceDirectory.set(rootProject.layout.projectDirectory.dir("shared/src/commonMain/composeResources/files"))
+  outputDirectory.set(layout.buildDirectory.dir("generated/reviewEditorAssets"))
+}
+
+androidComponents {
+  onVariants(selector().all()) { variant ->
+    variant.sources.assets?.addGeneratedSourceDirectory(copyReviewEditorAssets) {
+      it.outputDirectory
+    }
+  }
+}
 
 android {
   namespace = "com.example"

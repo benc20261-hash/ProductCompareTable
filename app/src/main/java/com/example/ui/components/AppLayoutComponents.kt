@@ -427,7 +427,7 @@ fun PhotoThumbnailItem(
 }
 
 /**
- * SpecificationFormContent: Shared specification editing component used across Product Edit and Smart Add screens.
+ * SpecificationFormContent: Shared specification editing component used across Product Edit and Smart Create screens.
  */
 @Composable
 fun SpecificationFormContent(

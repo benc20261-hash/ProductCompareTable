@@ -82,9 +82,13 @@ private fun nextBlockId(): String = "blk_${Random.nextLong(100000, 999999)}"
 
 private fun htmlToDocBlocks(html: String): List<DocBlock> {
     if (html.isBlank()) return listOf(DocBlock.TextBlock(id = nextBlockId()))
-    val parsed = parseHtmlOrMarkdownBlocks(html, preserveInlineTags = true)
+    val parsed = try {
+        parseHtmlOrMarkdownBlocks(html, preserveInlineTags = true)
+    } catch (_: Exception) {
+        listOf(ContentBlock.Paragraph(cleanDocHtmlFallback(html)))
+    }
     if (parsed.isEmpty()) return listOf(DocBlock.TextBlock(id = nextBlockId()))
-    return parsed.map { cb ->
+    return parsed.mapNotNull { cb ->
         when (cb) {
             is ContentBlock.Header -> {
                 val (plain, spans) = parseHtmlToRichText(cb.text)
@@ -116,7 +120,9 @@ private fun htmlToDocBlocks(html: String): List<DocBlock> {
                 val (plain, spans) = parseHtmlToRichText(cb.text)
                 DocBlock.TextBlock(id = nextBlockId(), kind = TextBlockKind.P, text = plain.trimEnd('\r', '\n'), spans = spans)
             }
-            is ContentBlock.Image -> DocBlock.ImageBlock(id = nextBlockId(), url = cb.url, widthPercent = cb.widthPercent)
+            is ContentBlock.Image -> runCatching {
+                DocBlock.ImageBlock(id = nextBlockId(), url = cb.url, widthPercent = cb.widthPercent)
+            }.getOrNull()
             is ContentBlock.Table -> DocBlock.TableBlock(
                 id = nextBlockId(),
                 rows = cb.rows.map { row ->
@@ -133,8 +139,18 @@ private fun htmlToDocBlocks(html: String): List<DocBlock> {
                 }
             )
         }
-    }
+    }.ifEmpty { listOf(DocBlock.TextBlock(id = nextBlockId())) }
 }
+
+private fun cleanDocHtmlFallback(html: String): String = html
+    .replace("<[^>]*>".toRegex(), "")
+    .replace("&nbsp;", " ")
+    .replace("&amp;", "&")
+    .replace("&lt;", "<")
+    .replace("&gt;", ">")
+    .replace("&quot;", "\"")
+    .replace("&#39;", "'")
+    .trim()
 
 private fun formatTextBlockHtml(b: DocBlock.TextBlock): String {
     var t = if (b.spans.isNotEmpty()) {

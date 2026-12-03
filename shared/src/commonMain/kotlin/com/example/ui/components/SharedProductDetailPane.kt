@@ -61,47 +61,48 @@ fun SharedProductDetailPane(
     var activeLightboxImages by remember { mutableStateOf<List<PictureItem>?>(null) }
     var activeLightboxIndex by remember { mutableStateOf(0) }
     var showZoomMenu by remember { mutableStateOf(false) }
-    var zoomPercent by remember(product.id) { mutableStateOf(60) }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isWideMode = isTwoPane || maxWidth >= 600.dp
+        val defaultZoom = if (isWideMode) 60 else 100
+        var zoomPercent by remember(isWideMode, product.id) { mutableStateOf(defaultZoom) }
 
-    val maxContentWidth = (zoomPercent / 100f).let { frac ->
-        if (frac >= 1f) 2000.dp else (900.dp * frac).coerceAtLeast(360.dp)
-    }
+        val maxContentWidth = (maxWidth * (zoomPercent / 100f)).coerceAtLeast(360.dp)
 
-    // Lightbox overlay
-    val lbImages = activeLightboxImages
-    if (lbImages != null) {
-        SharedFullScreenPhotoLightbox(
-            images = lbImages,
-            initialIndex = activeLightboxIndex,
-            onDismiss = { activeLightboxImages = null }
-        )
-    }
+        // Lightbox overlay
+        val lbImages = activeLightboxImages
+        if (lbImages != null) {
+            SharedFullScreenPhotoLightbox(
+                images = lbImages,
+                initialIndex = activeLightboxIndex,
+                onDismiss = { activeLightboxImages = null }
+            )
+        }
 
-    // Delete confirmation
-    if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Product?", fontWeight = FontWeight.Bold) },
-            text = { Text("Are you sure you want to delete \"${product.name}\"? This will also remove its associated specifications.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDeleteConfirm = false
-                    onDelete()
-                    onDismiss?.invoke()
-                }) {
-                    Text("Delete", color = Color(0xFFEF4444), fontWeight = FontWeight.Bold)
+        // Delete confirmation
+        if (showDeleteConfirm) {
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirm = false },
+                title = { Text("Delete Product?", fontWeight = FontWeight.Bold) },
+                text = { Text("Are you sure you want to delete \"${product.name}\"? This will also remove its associated specifications.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showDeleteConfirm = false
+                        onDelete()
+                        onDismiss?.invoke()
+                    }) {
+                        Text("Delete", color = Color(0xFFEF4444), fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
-            }
-        )
-    }
+            )
+        }
 
-    Surface(
-        modifier = modifier.fillMaxSize(),
-        color = Color.White
-    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color.White
+        ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // ── Top bar ──────────────────────────────────────────────────────
             Surface(
@@ -176,7 +177,7 @@ fun SharedProductDetailPane(
                                             DropdownMenuItem(
                                                 text = {
                                                     Text(
-                                                        if (preset == 60) "$preset% (Default)" else "$preset%",
+                                                        if (preset == defaultZoom) "$preset% (Default)" else "$preset%",
                                                         fontWeight = if (preset == zoomPercent) FontWeight.Bold else FontWeight.Normal,
                                                         fontSize = 12.sp,
                                                         color = if (preset == zoomPercent) Color(0xFF4F46E5) else Color(0xFF1E293B)
@@ -742,4 +743,5 @@ fun SharedProductDetailPane(
             }
         }
     }
+}
 }

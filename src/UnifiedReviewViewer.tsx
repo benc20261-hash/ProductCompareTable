@@ -112,7 +112,7 @@ export const UnifiedReviewViewer: React.FC<UnifiedReviewViewerProps> = ({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto overscroll-y-contain p-6 space-y-6">
           {/* Title and Author Meta */}
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">

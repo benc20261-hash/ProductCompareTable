@@ -8,7 +8,7 @@ export interface ComparisonTrayProps {
   onRemoveProduct: (id: string) => void;
   onClearAll: () => void;
   onCompareNow: () => void;
-  onOpenSmartAdd?: () => void;
+  onOpenSmartCreate?: () => void;
 }
 
 export const ComparisonTray: React.FC<ComparisonTrayProps> = ({
@@ -16,7 +16,7 @@ export const ComparisonTray: React.FC<ComparisonTrayProps> = ({
   onRemoveProduct,
   onClearAll,
   onCompareNow,
-  onOpenSmartAdd,
+  onOpenSmartCreate,
 }) => {
   if (selectedProducts.length === 0) return null;
 
@@ -75,15 +75,15 @@ export const ComparisonTray: React.FC<ComparisonTrayProps> = ({
           <Trash2 className="w-4 h-4" />
         </button>
 
-        {onOpenSmartAdd && (
+        {onOpenSmartCreate && (
           <button
             id="tray-smart-add-btn"
-            onClick={onOpenSmartAdd}
+            onClick={onOpenSmartCreate}
             className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-xl text-xs font-bold transition-all border border-amber-500/30 cursor-pointer shadow-sm"
-            title="Open Smart Add Product with selected items"
+            title="Open Smart Create with selected items"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Smart Add</span>
+            <span className="hidden sm:inline">Smart Create</span>
           </button>
         )}
 

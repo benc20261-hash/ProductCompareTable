@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kmp.library)
@@ -6,7 +8,85 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+
+
+val javaToolchains = extensions.getByType<JavaToolchainService>()
+
+afterEvaluate {
+    val desktopLauncher = javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(17))
+    }
+    tasks.named<JavaExec>("run") {
+        javaLauncher.set(desktopLauncher)
+        executable(desktopLauncher.get().executablePath.asFile.absolutePath)
+    }
+}
+
+abstract class GenerateEmbeddedReviewEditorAssetsTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val jsInputFile: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val cssInputFile: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val outPackageDir = outputDir.get().dir("com/example/ui/components").asFile
+        outPackageDir.mkdirs()
+
+        fun chunkBase64(bytes: ByteArray): List<String> =
+            Base64.getEncoder().encodeToString(bytes).chunked(8192)
+
+        val jsChunks = chunkBase64(jsInputFile.get().asFile.readBytes())
+        val cssChunks = chunkBase64(cssInputFile.get().asFile.readBytes())
+
+        val outFile = outPackageDir.resolve("EmbeddedReviewEditorAssets.ios.kt")
+        outFile.writeText(
+            buildString {
+                appendLine("package com.example.ui.components")
+                appendLine()
+                appendLine("import kotlin.io.encoding.Base64")
+                appendLine("import kotlin.io.encoding.ExperimentalEncodingApi")
+                appendLine()
+                appendLine("@OptIn(ExperimentalEncodingApi::class)")
+                appendLine("internal object EmbeddedReviewEditorAssets {")
+                appendLine("    private val jsChunks = listOf(")
+                jsChunks.forEachIndexed { index, chunk ->
+                    val comma = if (index < jsChunks.lastIndex) "," else ""
+                    appendLine("        \"$chunk\"$comma")
+                }
+                appendLine("    )")
+                appendLine()
+                appendLine("    private val cssChunks = listOf(")
+                cssChunks.forEachIndexed { index, chunk ->
+                    val comma = if (index < cssChunks.lastIndex) "," else ""
+                    appendLine("        \"$chunk\"$comma")
+                }
+                appendLine("    )")
+                appendLine()
+                appendLine("    fun javascript(): String = Base64.decode(jsChunks.joinToString(\"\")).decodeToString()")
+                appendLine()
+                appendLine("    fun stylesheet(): String = Base64.decode(cssChunks.joinToString(\"\")).decodeToString()")
+                appendLine("}")
+            }
+        )
+    }
+}
+
+val generateIosReviewEditorAssets = tasks.register<GenerateEmbeddedReviewEditorAssetsTask>("generateIosReviewEditorAssets") {
+    jsInputFile.set(layout.projectDirectory.file("src/commonMain/composeResources/files/review-editor.js"))
+    cssInputFile.set(layout.projectDirectory.file("src/commonMain/composeResources/files/review-editor.css"))
+    outputDir.set(layout.buildDirectory.dir("generated/reviewEditorAssets/iosMain/kotlin"))
+}
+
 kotlin {
+    jvmToolchain(17)
+
     androidLibrary {
         namespace = "com.example.shared"
         compileSdk = 36
@@ -45,13 +125,34 @@ kotlin {
             implementation(libs.coil3.compose)
             implementation(libs.coil3.network.ktor3)
             implementation(libs.filekit.compose)
+            implementation(libs.compose.webview.multiplatform)
+            implementation(libs.ksoup)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
+        iosMain {
+            kotlin.srcDir(generateIosReviewEditorAssets.flatMap { it.outputDir })
         }
         val desktopMain by getting {
             resources.srcDir("../app/src/main/assets")
             dependencies {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.kcef)
             }
+        }
+    }
+}
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group.startsWith("org.jetbrains.compose.") &&
+            requested.name != "compiler" &&
+            !requested.name.startsWith("material-icons") &&
+            !requested.group.startsWith("org.jetbrains.compose.compiler")
+        ) {
+            useVersion("1.8.0")
         }
     }
 }
@@ -98,6 +199,15 @@ fun findJdkWithJpackage(): String? {
     }
 
     val userHome = System.getProperty("user.home")
+    val userJdksDir = file("$userHome/.jdks")
+    if (userJdksDir.exists() && userJdksDir.isDirectory) {
+        userJdksDir.listFiles()?.sortedByDescending { it.name }?.forEach { jdkDir ->
+            if (isValidJdk(jdkDir.absolutePath)) return jdkDir.absolutePath
+            val contentsHome = "${jdkDir.absolutePath}/Contents/Home"
+            if (isValidJdk(contentsHome)) return contentsHome
+        }
+    }
+
     val gradleJdksDir = file("$userHome/.gradle/jdks")
     if (gradleJdksDir.exists()) {
         gradleJdksDir.walkTopDown().firstOrNull { it.name == "jpackage" || it.name == "jpackage.exe" }?.let { jpackageFile ->
@@ -114,16 +224,35 @@ fun findJdkWithJpackage(): String? {
 
 compose.desktop {
     application {
+        findJdkWithJpackage()?.let { jdkHome ->
+            javaHome = jdkHome
+        }
         mainClass = "com.example.desktop.MainKt"
-        findJdkWithJpackage()?.let { javaHome = it }
+        jvmArgs(
+            "--add-opens",
+            "java.desktop/sun.awt=ALL-UNNAMED",
+            "--add-opens",
+            "java.desktop/java.awt.peer=ALL-UNNAMED"
+        )
+        if (System.getProperty("os.name").contains("Mac", ignoreCase = true)) {
+            jvmArgs(
+                "--add-opens",
+                "java.desktop/sun.lwawt=ALL-UNNAMED",
+                "--add-opens",
+                "java.desktop/sun.lwawt.macosx=ALL-UNNAMED"
+            )
+        }
         nativeDistributions {
             targetFormats(
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Dmg,
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Msi,
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb
             )
-            packageName = "ProductCompare"
+            packageName = "ProductCompareKMP"
             packageVersion = "1.0.0"
+            macOS {
+                iconFile.set(project.file("src/desktopMain/resources/ProductCompareKMP.icns"))
+            }
         }
     }
 }

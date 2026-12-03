@@ -120,10 +120,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                     ? "bg-slate-900 text-white shadow-xs font-bold"
                     : "bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold"
                 }`}
-                title="Smart Add Product"
+                title="Smart Create"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>Smart Add Product</span>
+                <span>Smart Create</span>
               </button>
 
               <button
@@ -226,7 +226,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-              <span>Smart Add Product</span>
+              <span>Smart Create</span>
             </button>
 
             <button
@@ -347,7 +347,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-amber-500" />
-                    <span>Smart Add Product</span>
+                    <span>Smart Create</span>
                   </div>
                   {currentView === "smart-add" && <Check className="w-3.5 h-3.5 text-indigo-600" />}
                 </button>

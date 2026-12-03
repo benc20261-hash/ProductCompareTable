@@ -54,7 +54,7 @@ fun ActiveTabContent(
                     onProductClick = { viewModel.showProductDetail(it) },
                     onEditProduct = { viewModel.showEditProduct(it) },
                     onDeleteProduct = { viewModel.deleteProduct(it) },
-                    onNavigateToSmartAdd = { viewModel.setActiveTab(AppNavTab.SMART_ADD) },
+                    onNavigateToSmartCreate = { viewModel.setActiveTab(AppNavTab.SMART_CREATE) },
                     onNavigateToAddProduct = { viewModel.setActiveTab(AppNavTab.ADD_PRODUCT) },
                     onNavigateToCompare = { viewModel.setActiveTab(AppNavTab.COMPARE) },
                     selectedProduct = if (isDesktopMode) selectedProductForDetail else null,
@@ -83,8 +83,8 @@ fun ActiveTabContent(
                     isTabletMode = isDesktopMode
                 )
             }
-            AppNavTab.SMART_ADD -> {
-                SmartAddProductScreen(
+            AppNavTab.SMART_CREATE -> {
+                SmartCreateScreen(
                     products = products,
                     specifications = specifications,
                     comparedIds = comparedProductIds,

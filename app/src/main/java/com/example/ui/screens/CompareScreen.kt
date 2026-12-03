@@ -664,7 +664,7 @@ fun CompareScreen(
             val totalDifferCount = (if (isOverviewDiff) 1 else 0) + (if (isPicturesDiff) 1 else 0) + (if (isBrandDiff) 1 else 0) + (if (isTagsDiff) 1 else 0) + diffSpecsCount
             val totalFieldsCount = 4 + distinctSpecNames.size
 
-            // Selected Products Reorder Card (Matching SmartAddProductScreen / screenshot 4)
+            // Selected Products Reorder Card (Matching SmartCreateScreen / screenshot 4)
             item {
                 Card(
                     shape = RoundedCornerShape(18.dp),

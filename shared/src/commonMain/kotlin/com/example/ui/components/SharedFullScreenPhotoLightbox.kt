@@ -24,12 +24,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
@@ -63,6 +65,9 @@ fun SharedFullScreenPhotoLightbox(
     var offsetX by remember { mutableStateOf(0f) }
     var offsetY by remember { mutableStateOf(0f) }
     var copiedBanner by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    var toolbarHeight by remember { mutableStateOf(96.dp) }
+    var thumbnailBarHeight by remember { mutableStateOf(if (images.size > 1) 64.dp else 12.dp) }
 
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
@@ -110,6 +115,7 @@ fun SharedFullScreenPhotoLightbox(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(top = toolbarHeight, bottom = thumbnailBarHeight)
                     .clipToBounds()
                     .pointerInput(currentIndex) {
                         detectTapGestures(
@@ -168,7 +174,7 @@ fun SharedFullScreenPhotoLightbox(
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 16.dp, vertical = 80.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
                         .graphicsLayer(
                             scaleX = scale,
                             scaleY = scale,
@@ -209,25 +215,26 @@ fun SharedFullScreenPhotoLightbox(
             }
 
             // ── Top header bar ───────────────────────────────────────────────
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
                     .background(Color(0xCC0F172A))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .statusBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .onSizeChanged { toolbarHeight = with(density) { it.height.toDp() } },
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                // Title + counter + Full Res badge
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f, fill = false)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = currentImage.name.ifBlank { "photo_${currentIndex + 1}.jpg" },
                         color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                     Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFF1E293B)) {
                         Text(
@@ -247,10 +254,19 @@ fun SharedFullScreenPhotoLightbox(
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(32.dp).clip(CircleShape).background(Color(0xFFE11D48))
+                    ) {
+                        Icon(Icons.Default.Close, "Close", tint = Color.White, modifier = Modifier.size(18.dp))
+                    }
                 }
 
-                // Zoom controls + copy URL + close
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.align(Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     IconButton(
                         onClick = { applyScaleDelta(scale - 0.25f) },
                         modifier = Modifier.size(32.dp)
@@ -282,13 +298,6 @@ fun SharedFullScreenPhotoLightbox(
                     ) {
                         Icon(Icons.Default.Download, "Copy image reference", tint = Color.White, modifier = Modifier.size(18.dp))
                     }
-                    // Red close button
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(32.dp).clip(CircleShape).background(Color(0xFFE11D48))
-                    ) {
-                        Icon(Icons.Default.Close, "Close", tint = Color.White, modifier = Modifier.size(18.dp))
-                    }
                 }
             }
 
@@ -297,7 +306,7 @@ fun SharedFullScreenPhotoLightbox(
                     shape = RoundedCornerShape(20.dp),
                     color = Color(0xFF1E293B),
                     border = BorderStroke(1.dp, Color(0xFF6366F1)),
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 62.dp)
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = toolbarHeight + 8.dp)
                 ) {
                     Text(
                         "Image reference copied to clipboard",
@@ -314,7 +323,11 @@ fun SharedFullScreenPhotoLightbox(
                 Surface(
                     shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
                     color = Color(0xCC0F172A),
-                    modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .onSizeChanged { thumbnailBarHeight = with(density) { it.height.toDp() } }
                 ) {
                     Row(
                         modifier = Modifier

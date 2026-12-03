@@ -385,6 +385,7 @@ fun RichReviewEditor(
 
                         // B, I, U, S
                         ToolbarIconButton(Icons.Default.FormatBold, "Bold") { webViewInstance?.evaluateJavascript("execCommand('bold');", null) }
+                        ToolbarIconButton(Icons.Default.FormatColorFill, "Highlight") { webViewInstance?.evaluateJavascript("applyHighlight('#ffeb3b');", null) }
                         ToolbarIconButton(Icons.Default.FormatItalic, "Italic") { webViewInstance?.evaluateJavascript("execCommand('italic');", null) }
                         ToolbarIconButton(Icons.Default.FormatUnderlined, "Underline") { webViewInstance?.evaluateJavascript("execCommand('underline');", null) }
                         ToolbarIconButton(Icons.Default.FormatStrikethrough, "Strikethrough") { webViewInstance?.evaluateJavascript("execCommand('strikeThrough');", null) }
@@ -814,6 +815,9 @@ fun RichReviewEditor(
                                 webViewInstance = this
                                 // Prevent GPU MESA rendernode crash in virtualized container
                                 setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+                                isFocusable = true
+                                isFocusableInTouchMode = true
+                                isLongClickable = true
                                 settings.javaScriptEnabled = true
                                 settings.domStorageEnabled = true
                                 settings.cacheMode = WebSettings.LOAD_NO_CACHE
@@ -1145,6 +1149,13 @@ private fun buildEditorHtml(initialContent: String, initialZoom: Int = 85): Stri
               padding-bottom: 60px;
               word-wrap: break-word;
               overflow-wrap: break-word;
+              -webkit-user-select: text;
+              user-select: text;
+              -webkit-touch-callout: default;
+            }
+            #editor * {
+              -webkit-user-select: text;
+              user-select: text;
             }
             h1 { font-size: 20px; font-weight: 800; color: #0f172a; margin: 16px 0 8px 0; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
             h2 { font-size: 17px; font-weight: 700; color: #0f172a; margin: 14px 0 6px 0; }
@@ -1239,24 +1250,54 @@ private fun buildEditorHtml(initialContent: String, initialZoom: Int = 85): Stri
           </div>
           <script>
             function setEditorZoom(zoomPct) {
-              var style = document.getElementById('dynamic-editor-zoom-style');
-              if (!style) {
-                style = document.createElement('style');
-                style.id = 'dynamic-editor-zoom-style';
-                document.head.appendChild(style);
+              var container = document.querySelector('.editor-page-container');
+              var scale = Math.max(50, Math.min(200, zoomPct)) / 100;
+              if (container) {
+                container.style.zoom = scale;
               }
-              style.textContent = '.editor-page-container { zoom: ' + zoomPct + '% !important; }';
-              if (document.body) { document.body.style.zoom = '100%'; }
-              if (document.documentElement) { document.documentElement.style.zoom = '100%'; }
               if (currentSelectedImg) {
                 setTimeout(function() { positionActionBar(currentSelectedImg); }, 60);
               }
             }
+            var savedEditorRange = null;
+            function saveEditorSelection() {
+              var editor = document.getElementById('editor');
+              var selection = window.getSelection();
+              if (!editor || !selection || !selection.rangeCount) return;
+              var range = selection.getRangeAt(0);
+              var editorHasFocus = editor.contains(document.activeElement);
+              if (editor.contains(range.commonAncestorContainer) && (!range.collapsed || editorHasFocus)) {
+                savedEditorRange = range.cloneRange();
+              }
+            }
+            function restoreEditorSelection() {
+              var editor = document.getElementById('editor');
+              if (!editor || !savedEditorRange || !editor.contains(savedEditorRange.commonAncestorContainer)) return;
+              editor.focus();
+              var selection = window.getSelection();
+              if (!selection) return;
+              selection.removeAllRanges();
+              selection.addRange(savedEditorRange);
+            }
+            document.addEventListener('selectionchange', saveEditorSelection);
+            var reviewEditor = document.getElementById('editor');
+            if (reviewEditor) {
+              reviewEditor.addEventListener('mouseup', saveEditorSelection);
+              reviewEditor.addEventListener('touchend', saveEditorSelection);
+              reviewEditor.addEventListener('keyup', saveEditorSelection);
+            }
             function execCommand(cmd, val) {
+              restoreEditorSelection();
               document.execCommand(cmd, false, val || null);
+              saveEditorSelection();
             }
             function formatBlock(tag) {
+              restoreEditorSelection();
               document.execCommand('formatBlock', false, '<' + tag + '>');
+              saveEditorSelection();
+            }
+            function applyHighlight(color) {
+              execCommand('hiliteColor', color || '#ffeb3b');
             }
             function insertImage(url) {
               document.execCommand('insertImage', false, url);
@@ -1332,19 +1373,6 @@ private fun buildEditorHtml(initialContent: String, initialZoom: Int = 85): Stri
               return el ? el.innerHTML : '';
             }
 
-            function getZoomFactor() {
-              var z = 1;
-              try {
-                var bz = window.getComputedStyle(document.body).zoom;
-                if (bz && !isNaN(parseFloat(bz))) z = parseFloat(bz);
-                else {
-                  var hz = window.getComputedStyle(document.documentElement).zoom;
-                  if (hz && !isNaN(parseFloat(hz))) z = parseFloat(hz);
-                }
-              } catch(e) {}
-              return z > 0 ? z : 1;
-            }
-
             var currentSelectedImg = null;
             var lastClickPos = null;
 
@@ -1405,7 +1433,6 @@ private fun buildEditorHtml(initialContent: String, initialZoom: Int = 85): Stri
               bar.style.display = 'flex';
               bar.style.position = 'fixed';
 
-              var z = getZoomFactor();
               var barW = bar.offsetWidth || 320;
               var barH = bar.offsetHeight || 38;
 
@@ -1440,9 +1467,8 @@ private fun buildEditorHtml(initialContent: String, initialZoom: Int = 85): Stri
               if (targetX < 8) targetX = 8;
               if (targetX + barW > winW - 8) targetX = winW - barW - 8;
 
-              // Apply position with zoom compensation
-              bar.style.top = (targetY / z) + 'px';
-              bar.style.left = (targetX / z) + 'px';
+              bar.style.top = targetY + 'px';
+              bar.style.left = targetX + 'px';
             }
 
             function deselectImage() {

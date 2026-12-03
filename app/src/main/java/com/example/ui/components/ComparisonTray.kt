@@ -50,7 +50,7 @@ fun ComparisonTray(
     onRemoveProduct: (String) -> Unit,
     onClearAll: () -> Unit,
     onCompareNow: () -> Unit,
-    onOpenSmartAdd: () -> Unit,
+    onOpenSmartCreate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var productToRemove by remember { mutableStateOf<ProductItem?>(null) }
@@ -257,7 +257,7 @@ fun ComparisonTray(
                         }
                     }
 
-                    // Bottom action buttons: Collapse, Clear all, Smart Add, Compare Now
+                    // Bottom action buttons: Collapse, Clear all, Smart Create, Compare Now
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -299,9 +299,9 @@ fun ComparisonTray(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // Smart Add button
+                            // Smart Create button
                             OutlinedButton(
-                                onClick = onOpenSmartAdd,
+                                onClick = onOpenSmartCreate,
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     containerColor = Color(0xFF1E293B),
@@ -318,7 +318,7 @@ fun ComparisonTray(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
-                                ButtonText("Smart Add", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFCD34D))
+                                ButtonText("Smart Create", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFCD34D))
                             }
 
                             // Compare Now button

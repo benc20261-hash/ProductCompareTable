@@ -302,17 +302,43 @@ class SharedViewModel(
     fun importFromBytes(bytes: ByteArray, fileName: String) {
         scope.launch {
             _isLoading.value = true
-            CrossPlatformBackupManager.importFromBytes(bytes, fileName)
-                .onSuccess { payload ->
-                    repository.importPayload(payload)
-                    showSnackbar(
-                        "Restored ${payload.products.size} products, " +
-                        "${payload.specifications.size} specs, " +
-                        "${payload.reviews.size} reviews"
-                    )
-                }
-                .onFailure { showSnackbar("Import failed: ${it.message}") }
-            _isLoading.value = false
+            try {
+                CrossPlatformBackupManager.importFromBytes(bytes, fileName)
+                    .onSuccess { payload ->
+                        repository.importPayload(payload)
+                        showSnackbar(
+                            "Restored ${payload.products.size} products, " +
+                            "${payload.specifications.size} specs, " +
+                            "${payload.reviews.size} reviews"
+                        )
+                    }
+                    .onFailure { showSnackbar("Import failed: ${it.message}") }
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun importFromFile(fileName: String, readBytes: suspend () -> ByteArray) {
+        scope.launch {
+            _isLoading.value = true
+            try {
+                val bytes = readBytes()
+                CrossPlatformBackupManager.importFromBytes(bytes, fileName)
+                    .onSuccess { payload ->
+                        repository.importPayload(payload)
+                        showSnackbar(
+                            "Restored ${payload.products.size} products, " +
+                            "${payload.specifications.size} specs, " +
+                            "${payload.reviews.size} reviews"
+                        )
+                    }
+                    .onFailure { showSnackbar("Import failed: ${it.message}") }
+            } catch (error: Throwable) {
+                showSnackbar("Import failed: ${error.message ?: "Unable to read backup file"}")
+            } finally {
+                _isLoading.value = false
+            }
         }
     }
 

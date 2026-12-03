@@ -24,7 +24,7 @@ export interface ProductWorkspaceProps {
   onOpenProductDetail: (product: Product) => void;
   onOpenEditProduct?: (product: Product) => void;
   onOpenAddProduct?: () => void;
-  onOpenSmartAdd?: () => void;
+  onOpenSmartCreate?: () => void;
   onOpenAddSpec?: (product?: Product) => void;
   onOpenEditSpec?: (spec: Specification) => void;
   onOpenViewReview?: (review: Review) => void;
@@ -39,7 +39,7 @@ export const ProductWorkspace: React.FC<ProductWorkspaceProps> = ({
   onToggleCompare,
   onOpenProductDetail,
   onOpenAddProduct,
-  onOpenSmartAdd,
+  onOpenSmartCreate,
 }) => {
   const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
   const [searchQuery, setSearchQuery] = useState("");
@@ -151,15 +151,15 @@ export const ProductWorkspace: React.FC<ProductWorkspaceProps> = ({
               </button>
             </div>
 
-            {onOpenSmartAdd && (
+            {onOpenSmartCreate && (
               <button
                 id="catalog-smart-add-btn"
-                onClick={onOpenSmartAdd}
+                onClick={onOpenSmartCreate}
                 className="flex items-center gap-1.5 px-3 py-2 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
-                title="Smart Add Product"
+                title="Smart Create"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>Smart Add</span>
+                <span>Smart Create</span>
               </button>
             )}
 

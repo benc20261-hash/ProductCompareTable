@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,25 +29,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.example.data.CrossPlatformBackupManager
+import com.example.data.importer.UpNoteReviewImporter
+import com.example.data.readPickedFileBytes
 import com.example.model.PictureItem
+import com.example.model.localPathFromFileUrl
 import com.example.model.ProductItem
 import com.example.model.ReviewItem
 import com.example.model.detectDeviceCategory
 import com.example.model.resolveSharedImageModel
 import com.example.ui.components.CrossPlatformReviewRenderer
-import com.example.ui.components.SharedBlockReviewEditor
+import com.example.ui.components.SharedReviewHeaderData
+import com.example.ui.components.SharedReviewHtmlView
+import com.example.ui.components.SharedReviewProductData
+import com.example.ui.components.SharedTiptapReviewEditor
 import com.example.ui.components.SharedDraggableTwoPaneLayout
 import com.example.ui.components.SharedFullScreenPhotoLightbox
 import com.example.ui.components.sharedHtmlToPlainText
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerMode
 import io.github.vinceglb.filekit.core.PickerType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
@@ -59,6 +70,7 @@ fun SharedReviewsScreen(
     onDeleteReview: (String) -> Unit,
     onProductClick: (ProductItem) -> Unit = {},
     preselectedProductId: String? = null,
+    onReviewEditorVisibilityChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedReview by remember { mutableStateOf<ReviewItem?>(null) }
@@ -70,43 +82,73 @@ fun SharedReviewsScreen(
     var selectedFilterTag by rememberSaveable { mutableStateOf("All") }
     var isProductDropdownOpen by remember { mutableStateOf(false) }
     var reviewToDelete by remember { mutableStateOf<ReviewItem?>(null) }
+    var importError by remember { mutableStateOf<String?>(null) }
 
     var lightboxImages by remember { mutableStateOf<List<PictureItem>>(emptyList()) }
     var lightboxInitialIndex by remember { mutableIntStateOf(0) }
 
+    SideEffect {
+        onReviewEditorVisibilityChanged(isCreatingNew || editingReview != null)
+    }
+
     val scope = rememberCoroutineScope()
 
-    // Single .HTML note import via FileKit
     val htmlImportPicker = rememberFilePickerLauncher(
-        type = PickerType.File(listOf("html", "htm", "md", "txt")),
+        type = PickerType.File(listOf("zip", "html", "htm")),
         mode = PickerMode.Single
     ) { file ->
         file?.let { pf ->
             scope.launch {
-                runCatching {
-                    val content = pf.readBytes().decodeToString()
-                    val title = pf.name.substringBeforeLast('.')
+                try {
+                    val drafts = withContext(Dispatchers.Default) {
+                        val bytes = readPickedFileBytes(pf)
+                        when (pf.name.substringAfterLast('.', "").lowercase()) {
+                            "zip" -> UpNoteReviewImporter.importZip(pf.name, bytes)
+                            "html", "htm" -> listOf(UpNoteReviewImporter.importHtml(pf.name, bytes.decodeToString()))
+                            else -> error("Choose an UpNote ZIP archive or an HTML file.")
+                        }
+                    }
                     val nextNum = (reviews.maxOfOrNull { it.reviewNumber } ?: 0) + 1
-                    val newRev = ReviewItem(
-                        id = "rev_${Random.nextLong(100000000, 999999999)}",
-                        reviewNumber = nextNum,
-                        title = title,
-                        body = content,
-                        authorName = "UpNote Import",
-                        rating = 5
-                    )
-                    onAddReview(newRev)
-                    selectedReview = newRev
+                    val importedReviews = drafts.mapIndexed { index, draft ->
+                        val product = products.firstOrNull { it.id == preselectedProductId }
+                        ReviewItem(
+                            id = "rev_${Random.nextLong(100000000, 999999999)}",
+                            reviewNumber = nextNum + index,
+                            title = draft.title,
+                            body = draft.bodyHtml,
+                            authorName = "UpNote Import",
+                            rating = 5,
+                            productIds = product?.let { listOf(it.id) }.orEmpty(),
+                            productTitles = product?.let { listOf(it.name) }.orEmpty(),
+                            pictures = draft.pictures
+                        )
+                    }
+                    importedReviews.forEach(onAddReview)
+                    selectedReview = importedReviews.lastOrNull()
+                } catch (error: Exception) {
+                    if (error is CancellationException) throw error
+                    importError = error.message?.takeIf { it.isNotBlank() }
+                        ?.let { "Could not import the selected file: $it" }
+                        ?: "Could not import the selected file."
                 }
             }
         }
     }
 
-    if (lightboxImages.isNotEmpty()) {
+    if (lightboxImages.isNotEmpty() && !isCreatingNew && editingReview == null) {
         SharedFullScreenPhotoLightbox(
             images = lightboxImages,
             initialIndex = lightboxInitialIndex,
             onDismiss = { lightboxImages = emptyList() }
+        )
+    }
+
+    importError?.let { message ->
+        AlertDialog(
+            onDismissRequest = { importError = null },
+            title = { Text("Import failed") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { importError = null }) { Text("OK") } }
         )
     }
 
@@ -130,35 +172,40 @@ fun SharedReviewsScreen(
         )
     }
 
-    // Full-screen Edit / Write Review mode (Word-style Fixed Toolbar + Inline Blocks)
+    // Full-screen Edit / Write Review mode with a fixed native toolbar and HTML editor.
     if (isCreatingNew || editingReview != null) {
         val nextNum = (reviews.maxOfOrNull { it.reviewNumber } ?: 0) + 1
-        val allLibraryPictures = remember(products, reviews) {
-            (products.flatMap { it.pictures } + reviews.flatMap { it.pictures })
-                .distinctBy { it.name.ifBlank { it.url } }
+        Box(Modifier.fillMaxSize()) {
+            SharedTiptapReviewEditor(
+                existingReview = editingReview,
+                products = products,
+                nextReviewNumber = nextNum,
+                preselectedProductId = preselectedProductId,
+                onSave = { saved ->
+                    onAddReview(saved)
+                    selectedReview = saved
+                    editingReview = null
+                    isCreatingNew = false
+                },
+                onOpenImage = { images, index ->
+                    lightboxImages = images
+                    lightboxInitialIndex = index
+                },
+                isImageLightboxOpen = lightboxImages.isNotEmpty(),
+                onCancel = {
+                    editingReview = null
+                    isCreatingNew = false
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+            if (lightboxImages.isNotEmpty()) {
+                SharedFullScreenPhotoLightbox(
+                    images = lightboxImages,
+                    initialIndex = lightboxInitialIndex,
+                    onDismiss = { lightboxImages = emptyList() }
+                )
+            }
         }
-        SharedBlockReviewEditor(
-            existingReview = editingReview,
-            products = products,
-            allLibraryPictures = allLibraryPictures,
-            nextReviewNumber = nextNum,
-            preselectedProductId = preselectedProductId,
-            onSave = { saved ->
-                onAddReview(saved)
-                selectedReview = saved
-                editingReview = null
-                isCreatingNew = false
-            },
-            onCancel = {
-                editingReview = null
-                isCreatingNew = false
-            },
-            onOpenLightbox = { imgs, idx ->
-                lightboxImages = imgs
-                lightboxInitialIndex = idx
-            },
-            modifier = modifier
-        )
         return
     }
 
@@ -245,7 +292,7 @@ fun SharedReviewsScreen(
                         }
                     }
 
-                    // Actions Row: Import HTML & Write a Review
+                    // Actions Row: Import UpNote HTML/ZIP & Write a Review
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -260,7 +307,7 @@ fun SharedReviewsScreen(
                         ) {
                             Icon(Icons.Default.Description, contentDescription = null, tint = Color(0xFF4F46E5), modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Import HTML Note", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("Import UpNote", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
 
                         Button(
@@ -373,9 +420,12 @@ fun SharedReviewsScreen(
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.White),
                         border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, if (isSelected) Color(0xFF4F46E5) else Color(0xFFE2E8F0)),
-                        modifier = Modifier.fillMaxWidth().clickable { selectedReview = review }
+                        modifier = Modifier.fillMaxWidth().height(300.dp).clickable { selectedReview = review }
                     ) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             // Product badge pill
                             if (linkedProduct != null || review.productTitles.isNotEmpty()) {
                                 val label = linkedProduct?.name ?: review.productTitles.first()
@@ -514,6 +564,7 @@ fun SharedReviewsScreen(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isWide = maxWidth >= 720.dp
         val activeReview = selectedReview?.let { sel -> reviews.find { it.id == sel.id } ?: sel }
+        val isViewerOverlayOpen = lightboxImages.isNotEmpty() || reviewToDelete != null || importError != null
 
         if (isWide && activeReview != null) {
             SharedDraggableTwoPaneLayout(
@@ -530,6 +581,8 @@ fun SharedReviewsScreen(
                             lightboxImages = imgs
                             lightboxInitialIndex = idx
                         },
+                        isTwoPane = true,
+                        isOverlayOpen = isViewerOverlayOpen,
                         modifier = mod
                     )
                 },
@@ -547,6 +600,8 @@ fun SharedReviewsScreen(
                     lightboxImages = imgs
                     lightboxInitialIndex = idx
                 },
+                isTwoPane = false,
+                isOverlayOpen = isViewerOverlayOpen,
                 modifier = Modifier.fillMaxSize()
             )
         } else {
@@ -559,7 +614,7 @@ fun SharedReviewsScreen(
 // View Review Pane (Matches Android RichReviewViewer)
 // ─────────────────────────────────────────────────────────────────────────────
 @Composable
-private fun SharedReviewViewerPane(
+fun SharedReviewViewerPane(
     review: ReviewItem,
     products: List<ProductItem>,
     onEdit: () -> Unit,
@@ -567,13 +622,37 @@ private fun SharedReviewViewerPane(
     onClose: () -> Unit,
     onProductClick: (ProductItem) -> Unit,
     onOpenLightbox: (List<PictureItem>, Int) -> Unit,
+    isTwoPane: Boolean,
+    isOverlayOpen: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    var zoomPercent by rememberSaveable { mutableIntStateOf(105) }
+    val initialZoom = if (isTwoPane) 105 else 85
+    var zoomPercent by rememberSaveable { mutableIntStateOf(initialZoom) }
+    val reviewListState = rememberLazyListState()
     val linkedProduct = products.find { p ->
         p.id in review.productIds || review.productTitles.any { t -> t.equals(p.name, ignoreCase = true) }
     }
     val allPics = remember(review) { extractReviewImages(review) }
+    val isHtml = remember(review.body) {
+        Regex("""</?[a-zA-Z][^>]*>""").containsMatchIn(review.body)
+    }
+    val imageClick: (String) -> Unit = { clickedUrl ->
+        val localUrl = localPathFromFileUrl(clickedUrl)
+        val matchedIndex = allPics.indexOfFirst {
+            localPathFromFileUrl(it.url) == localUrl ||
+                it.name == localUrl.substringAfterLast('/')
+        }
+        val images = if (matchedIndex >= 0) {
+            allPics
+        } else {
+            listOf(PictureItem("img", localUrl.substringAfterLast('/'), localUrl))
+        }
+        onOpenLightbox(images, matchedIndex.coerceAtLeast(0))
+    }
+
+    LaunchedEffect(review.id) {
+        reviewListState.scrollToItem(0)
+    }
 
     Surface(modifier = modifier.fillMaxSize(), color = Color.White) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -584,6 +663,11 @@ private fun SharedReviewViewerPane(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+                    if (!isTwoPane) {
+                        IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color(0xFF1E293B))
+                        }
+                    }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = review.title.ifBlank { "Untitled Review" },
@@ -635,173 +719,172 @@ private fun SharedReviewViewerPane(
                         IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
                             Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color(0xFF64748B), modifier = Modifier.size(18.dp))
                         }
-                        IconButton(onClick = onClose, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Close", tint = Color(0xFF64748B), modifier = Modifier.size(18.dp))
+                        if (isTwoPane) {
+                            IconButton(onClick = onClose, modifier = Modifier.size(30.dp)) {
+                                Icon(Icons.Default.Close, contentDescription = "Close", tint = Color(0xFF64748B), modifier = Modifier.size(18.dp))
+                            }
                         }
                     }
                 }
             }
 
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxSize().background(Color(0xFFF1F5F9)),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                val pageWidth = (maxWidth * (zoomPercent / 100f)).coerceAtLeast(360.dp)
-                LazyColumn(
-                    modifier = Modifier.widthIn(max = pageWidth).fillMaxHeight(),
-                    contentPadding = PaddingValues(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                // Header Summary Card
-                item {
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFEEF2FF)) {
-                                Text(
-                                    text = "REVIEW #${review.reviewNumber}",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color(0xFF4F46E5),
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
-
-                            Text(
-                                text = review.title.ifBlank { "Untitled Review" },
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color(0xFF0F172A)
+            if (isHtml) {
+                SharedReviewHtmlView(
+                    html = review.body,
+                    header = SharedReviewHeaderData(
+                        reviewNumber = review.reviewNumber,
+                        title = review.title.ifBlank { "Untitled Review" },
+                        rating = review.rating,
+                        authorName = review.authorName.ifBlank { "Verified Reviewer" },
+                        createdDate = review.createdTime.take(10),
+                        product = linkedProduct?.let { prod ->
+                            SharedReviewProductData(
+                                id = prod.id,
+                                name = prod.name,
+                                thumbnailPicture = prod.pictures.firstOrNull()
                             )
-
+                        }
+                    ),
+                    onImageClick = imageClick,
+                    onProductClick = { linkedProduct?.let(onProductClick) },
+                    zoomPercent = zoomPercent,
+                    pictures = review.pictures,
+                    isHidden = isOverlayOpen,
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                )
+            } else {
+                BoxWithConstraints(
+                    modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0xFFF1F5F9)),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        state = reviewListState,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        // Header Summary Card
+                        item {
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFFFAFAFA),
-                                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                                shape = RoundedCornerShape(18.dp),
+                                color = Color.White,
+                                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    repeat(5) { idx ->
-                                        Icon(
-                                            Icons.Default.Star,
-                                            contentDescription = null,
-                                            tint = if (idx < review.rating) Color(0xFFF59E0B) else Color(0xFFCBD5E1),
-                                            modifier = Modifier.size(16.dp)
+                                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFEEF2FF)) {
+                                        Text(
+                                            text = "REVIEW #${review.reviewNumber}",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color(0xFF4F46E5),
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                         )
                                     }
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("${review.rating}.0", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF0F172A))
-                                }
-                            }
 
-                            if (linkedProduct != null) {
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = Color(0xFFF8FAFC),
-                                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    Text(
+                                        text = review.title.ifBlank { "Untitled Review" },
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = Color(0xFF0F172A)
+                                    )
+
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = Color(0xFFFAFAFA),
+                                        border = BorderStroke(1.dp, Color(0xFFE2E8F0))
                                     ) {
-                                        Surface(shape = RoundedCornerShape(8.dp), color = Color.White, modifier = Modifier.size(44.dp)) {
-                                            val pPic = linkedProduct.pictures.firstOrNull()
-                                            val pModel = pPic?.let { resolveSharedImageModel(it.url, it.name) }
-                                            if (pModel != null) {
-                                                AsyncImage(model = pModel, contentDescription = linkedProduct.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-                                            } else {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Icon(Icons.Default.Inventory2, contentDescription = null, tint = Color(0xFF6366F1))
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            repeat(5) { idx ->
+                                                Icon(
+                                                    Icons.Default.Star,
+                                                    contentDescription = null,
+                                                    tint = if (idx < review.rating) Color(0xFFF59E0B) else Color(0xFFCBD5E1),
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("${review.rating}.0", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF0F172A))
+                                        }
+                                    }
+
+                                    if (linkedProduct != null) {
+                                        Surface(
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = Color(0xFFF8FAFC),
+                                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                Surface(shape = RoundedCornerShape(8.dp), color = Color.White, modifier = Modifier.size(44.dp)) {
+                                                    val pPic = linkedProduct.pictures.firstOrNull()
+                                                    val pModel = pPic?.let { resolveSharedImageModel(it.url, it.name) }
+                                                    if (pModel != null) {
+                                                        AsyncImage(model = pModel, contentDescription = linkedProduct.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                                                    } else {
+                                                        Box(contentAlignment = Alignment.Center) {
+                                                            Icon(Icons.Default.Inventory2, contentDescription = null, tint = Color(0xFF6366F1))
+                                                        }
+                                                    }
+                                                }
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text("PRODUCT", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF94A3B8))
+                                                    Text(linkedProduct.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
+                                                }
+                                                OutlinedButton(
+                                                    onClick = { onProductClick(linkedProduct) },
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White)
+                                                ) {
+                                                    Text("View Product", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                                                    Spacer(Modifier.width(4.dp))
+                                                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color(0xFF0F172A))
                                                 }
                                             }
                                         }
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text("PRODUCT", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF94A3B8))
-                                            Text(linkedProduct.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
+                                    }
+
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Surface(shape = CircleShape, color = Color(0xFF0F172A), modifier = Modifier.size(26.dp)) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(review.authorName.firstOrNull()?.uppercase() ?: "U", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            }
                                         }
-                                        OutlinedButton(
-                                            onClick = { onProductClick(linkedProduct) },
-                                            shape = RoundedCornerShape(10.dp),
-                                            colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White)
-                                        ) {
-                                            Text("View Product", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
-                                            Spacer(Modifier.width(4.dp))
-                                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color(0xFF0F172A))
+                                        Text(review.authorName.ifBlank { "Verified Reviewer" }, fontSize = 13.sp, color = Color(0xFF475569), fontWeight = FontWeight.Medium)
+                                        if (review.createdTime.isNotBlank()) {
+                                            Text("• ${review.createdTime.take(10)}", fontSize = 12.sp, color = Color(0xFF94A3B8))
                                         }
                                     }
                                 }
                             }
+                        }
 
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Surface(shape = CircleShape, color = Color(0xFF0F172A), modifier = Modifier.size(26.dp)) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(review.authorName.firstOrNull()?.uppercase() ?: "U", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                                Text(review.authorName.ifBlank { "Verified Reviewer" }, fontSize = 13.sp, color = Color(0xFF475569), fontWeight = FontWeight.Medium)
-                                if (review.createdTime.isNotBlank()) {
-                                    Text("• ${review.createdTime.take(10)}", fontSize = 12.sp, color = Color(0xFF94A3B8))
-                                }
+                        // Rich Body Content (markdown / non-HTML)
+                        item {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color.White,
+                                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                CrossPlatformReviewRenderer(
+                                    content = review.body,
+                                    zoomPercent = zoomPercent,
+                                    onImageClick = imageClick,
+                                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp)
+                                )
                             }
                         }
                     }
                 }
-
-                // Rich Body Content (tables, links, images, headings) inside clean white document card
-                item {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        CrossPlatformReviewRenderer(
-                            content = review.body,
-                            zoomPercent = zoomPercent,
-                            onImageClick = { clickedUrl ->
-                                val idx = allPics.indexOfFirst { it.url == clickedUrl || it.name == clickedUrl.substringAfterLast('/') }.coerceAtLeast(0)
-                                val imgs = if (allPics.isNotEmpty()) allPics else listOf(PictureItem("img", clickedUrl.substringAfterLast('/'), clickedUrl))
-                                onOpenLightbox(imgs, idx)
-                            },
-                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp)
-                        )
-                    }
-                }
-
-                // Extra attached pictures not already inline
-                if (review.pictures.isNotEmpty()) {
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Attached Photos (${review.pictures.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(review.pictures.size) { pIdx ->
-                                    val pic = review.pictures[pIdx]
-                                    AsyncImage(
-                                        model = resolveSharedImageModel(pic.url, pic.name),
-                                        contentDescription = pic.name,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(120.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(Color(0xFFF8FAFC))
-                                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp))
-                                            .clickable { onOpenLightbox(review.pictures, pIdx) }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
             }
         }
     }

@@ -1442,31 +1442,40 @@ fun SharedSmartCreateScreen(
                                                 Text("Specification pictures", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF0F172A))
                                                 if (inlineSpecPictures.isNotEmpty()) {
                                                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                        items(inlineSpecPictures.size) { pIdx ->
-                                                            val pic = inlineSpecPictures[pIdx]
+                                                        items(inlineSpecPictures.size) { picIdx ->
+                                                            val pic = inlineSpecPictures[picIdx]
                                                             Box(modifier = Modifier.size(72.dp)) {
                                                                 AsyncImage(
                                                                     model = resolveSharedImageModel(pic.url, pic.name),
                                                                     contentDescription = pic.name,
                                                                     contentScale = ContentScale.Crop,
-                                                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(Color(0xFFF1F5F9))
-                                                                )
-                                                                Surface(
-                                                                    shape = CircleShape,
-                                                                    color = Color.Black.copy(alpha = 0.7f),
-                                                                    modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).size(18.dp).clickable {
-                                                                        inlineSpecPictures.removeAt(pIdx)
-                                                                    }
-                                                                ) {
-                                                                    Box(contentAlignment = Alignment.Center) {
-                                                                        Icon(Icons.Default.Close, contentDescription = "Remove", tint = Color.White, modifier = Modifier.size(11.dp))
-                                                                    }
+                                                                    modifier = Modifier
+                                                                        .fillMaxSize()
+                                                                        .clip(RoundedCornerShape(8.dp))
+                                                                        .background(Color(0xFFF1F5F9))
+                                                                        .clickable {
+                                                                            specLightboxImages = inlineSpecPictures.toList()
+                                                                            specLightboxIndex = picIdx
+                                                                        }
+                                                            )
+                                                            Surface(
+                                                                shape = CircleShape,
+                                                                color = Color.Black.copy(alpha = 0.7f),
+                                                                modifier = Modifier
+                                                                    .align(Alignment.TopEnd)
+                                                                    .padding(2.dp)
+                                                                    .size(18.dp)
+                                                                    .clickable { inlineSpecPictures.removeAt(picIdx) }
+                                                            ) {
+                                                                Box(contentAlignment = Alignment.Center) {
+                                                                    Icon(Icons.Default.Close, contentDescription = "Remove", tint = Color.White, modifier = Modifier.size(11.dp))
                                                                 }
                                                             }
                                                         }
                                                     }
                                                 }
 
+                                                }
                                                 Surface(
                                                     shape = RoundedCornerShape(14.dp),
                                                     color = Color(0xFFFAFAFA),
@@ -1521,11 +1530,6 @@ fun SharedSmartCreateScreen(
                                                             Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(15.dp))
                                                             Spacer(Modifier.width(5.dp))
                                                             Text("Save", color = Color.White, fontWeight = FontWeight.Bold)
-                                                        }
-                                                        TextButton(onClick = { activeInlineEditKey = null }) {
-                                                            Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color(0xFF475569))
-                                                            Spacer(Modifier.width(4.dp))
-                                                            Text("Cancel", color = Color(0xFF475569))
                                                         }
                                                     }
                                                     OutlinedButton(

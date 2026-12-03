@@ -41,11 +41,16 @@ export function sanitizeAndFormatHtml(htmlContent: string): string {
       }
     });
 
-    // Style tables responsively
+    // Style tables responsively — fix horizontal scroll hang/lag by isolating scroll context
     doc.querySelectorAll("table").forEach((table) => {
-      if (!table.parentElement?.classList.contains("overflow-x-auto")) {
+      if (!table.parentElement?.classList.contains("table-scroll-wrapper")) {
         const wrapper = doc.createElement("div");
-        wrapper.className = "w-full overflow-x-auto my-4 rounded-xl border border-slate-200 shadow-2xs bg-white";
+        // overscroll-x-contain prevents horizontal scroll from leaking into the outer
+        // vertical scroller (the modal overflow-y-auto), which caused the hang/freeze bug.
+        // touch-action: pan-x ensures the browser immediately assigns horizontal touch
+        // gestures to this element without waiting for the outer scroll to compete.
+        wrapper.className = "table-scroll-wrapper w-full overflow-x-auto overscroll-x-contain my-4 rounded-xl border border-slate-200 shadow-2xs bg-white";
+        wrapper.style.cssText = "touch-action: pan-x; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;";
         table.parentNode?.insertBefore(wrapper, table);
         wrapper.appendChild(table);
       }

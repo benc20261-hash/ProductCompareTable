@@ -26,6 +26,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.LocalDensity
@@ -293,7 +295,7 @@ fun ProductCompareApp(viewModel: ProductCompareViewModel) {
                     }
                 }
 
-                // Module Navigation Pills Row (Matching Catalog module.PNG / Compare module.PNG / Smart add product.PNG)
+                // Module Navigation Pills Row (Matching Catalog module.PNG / Compare module.PNG / Smart Create product.PNG)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -365,17 +367,17 @@ fun ProductCompareApp(viewModel: ProductCompareViewModel) {
                         }
                     }
 
-                    // 3. Smart Add Product Tab Pill
-                    val isSmartAddActive = activeTab == AppNavTab.SMART_ADD
+                    // 3. Smart Create Tab Pill
+                    val isSmartCreateActive = activeTab == AppNavTab.SMART_CREATE
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = if (isSmartAddActive) Color(0xFF0F172A) else Color.White,
-                        border = if (!isSmartAddActive) androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)) else null,
+                        color = if (isSmartCreateActive) Color(0xFF0F172A) else Color.White,
+                        border = if (!isSmartCreateActive) androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)) else null,
                         modifier = Modifier
                             .clickable {
                                 viewModel.showProductDetail(null)
                                 viewModel.showReviewDetail(null)
-                                viewModel.setActiveTab(AppNavTab.SMART_ADD)
+                                viewModel.setActiveTab(AppNavTab.SMART_CREATE)
                             }
                             .testTag("top_nav_smart_add")
                     ) {
@@ -387,14 +389,14 @@ fun ProductCompareApp(viewModel: ProductCompareViewModel) {
                             Icon(
                                 Icons.Default.AutoAwesome,
                                 contentDescription = null,
-                                tint = if (isSmartAddActive) Color(0xFFFBBF24) else Color(0xFFD97706),
+                                tint = if (isSmartCreateActive) Color(0xFFFBBF24) else Color(0xFFD97706),
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                "Smart Add Product",
+                                "Smart Create",
                                 fontSize = 13.sp,
-                                fontWeight = if (isSmartAddActive) FontWeight.Bold else FontWeight.SemiBold,
-                                color = if (isSmartAddActive) Color.White else Color(0xFF334155)
+                                fontWeight = if (isSmartCreateActive) FontWeight.Bold else FontWeight.SemiBold,
+                                color = if (isSmartCreateActive) Color.White else Color(0xFF334155)
                             )
                         }
                     }
@@ -524,10 +526,10 @@ fun ProductCompareApp(viewModel: ProductCompareViewModel) {
                             testTag = "nav_tab_compare"
                         )
                         NavBarItem(
-                            label = "Smart Add",
+                            label = "Smart Create",
                             icon = Icons.Default.AutoAwesome,
-                            selected = activeTab == AppNavTab.SMART_ADD,
-                            onClick = { viewModel.setActiveTab(AppNavTab.SMART_ADD) },
+                            selected = activeTab == AppNavTab.SMART_CREATE,
+                            onClick = { viewModel.setActiveTab(AppNavTab.SMART_CREATE) },
                             testTag = "nav_tab_smart_add"
                         )
                         NavBarItem(
@@ -698,7 +700,7 @@ fun ProductCompareApp(viewModel: ProductCompareViewModel) {
 
     if (!isDesktopMode || activeTab != AppNavTab.REVIEWS) {
         selectedReviewForView?.let { rev ->
-            RichReviewViewer(
+            SharedReviewViewerDialog(
                 review = rev,
                 products = products,
                 onClose = { viewModel.showReviewDetail(null) },
@@ -716,11 +718,12 @@ fun ProductCompareApp(viewModel: ProductCompareViewModel) {
     }
 
     selectedReviewForEdit?.let { rev ->
-        RichReviewEditor(
+        SharedReviewEditorDialog(
             products = products,
             initialReview = rev,
-            preselectedProduct = products.find { it.id in rev.productIds } ?: products.firstOrNull(),
-            onSaveReview = { updated ->
+            preselectedProductId = products.find { it.id in rev.productIds }?.id ?: products.firstOrNull()?.id,
+            nextReviewNumber = (reviews.maxOfOrNull { it.reviewNumber } ?: 0) + 1,
+            onSave = { updated ->
                 viewModel.saveReview(updated)
                 viewModel.openEditReviewDialog(null)
             },
@@ -729,11 +732,12 @@ fun ProductCompareApp(viewModel: ProductCompareViewModel) {
     }
 
     addReviewDialogState?.let { state ->
-        RichReviewEditor(
+        SharedReviewEditorDialog(
             products = products,
             initialReview = null,
-            preselectedProduct = state.preselectedProduct ?: products.firstOrNull(),
-            onSaveReview = { newRev ->
+            preselectedProductId = state.preselectedProduct?.id ?: products.firstOrNull()?.id,
+            nextReviewNumber = (reviews.maxOfOrNull { it.reviewNumber } ?: 0) + 1,
+            onSave = { newRev ->
                 viewModel.saveReview(newRev)
                 viewModel.closeAddReviewDialog()
             },
@@ -786,6 +790,112 @@ fun ProductCompareApp(viewModel: ProductCompareViewModel) {
     }
 }
 }
+}
+
+@Composable
+private fun SharedReviewEditorDialog(
+    products: List<ProductItem>,
+    initialReview: ReviewItem?,
+    preselectedProductId: String?,
+    nextReviewNumber: Int,
+    onSave: (ReviewItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var lightboxImages by remember(initialReview?.id) { mutableStateOf<List<com.example.model.PictureItem>>(emptyList()) }
+    var lightboxInitialIndex by remember(initialReview?.id) { mutableIntStateOf(0) }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+            dismissOnClickOutside = false
+        )
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            SharedTiptapReviewEditor(
+                existingReview = initialReview,
+                products = products,
+                nextReviewNumber = nextReviewNumber,
+                preselectedProductId = preselectedProductId,
+                onSave = onSave,
+                onOpenImage = { images, index ->
+                    lightboxImages = images
+                    lightboxInitialIndex = index
+                },
+                isImageLightboxOpen = lightboxImages.isNotEmpty(),
+                onCancel = onDismiss,
+                modifier = Modifier.fillMaxSize()
+            )
+            if (lightboxImages.isNotEmpty()) {
+                SharedFullScreenPhotoLightbox(
+                    images = lightboxImages,
+                    initialIndex = lightboxInitialIndex,
+                    onDismiss = { lightboxImages = emptyList() }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SharedReviewViewerDialog(
+    review: ReviewItem,
+    products: List<ProductItem>,
+    onClose: () -> Unit,
+    onEditReview: (ReviewItem) -> Unit,
+    onDeleteReview: (String) -> Unit,
+    onViewProduct: (ProductItem) -> Unit
+) {
+    var lightboxImages by remember(review.id) { mutableStateOf<List<com.example.model.PictureItem>>(emptyList()) }
+    var lightboxInitialIndex by remember(review.id) { mutableIntStateOf(0) }
+    var showDeleteConfirmation by remember(review.id) { mutableStateOf(false) }
+
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            SharedReviewViewerPane(
+                review = review,
+                products = products,
+                onEdit = { onEditReview(review) },
+                onDelete = { showDeleteConfirmation = true },
+                onClose = onClose,
+                onProductClick = onViewProduct,
+                onOpenLightbox = { images, index ->
+                    lightboxImages = images
+                    lightboxInitialIndex = index
+                },
+                isTwoPane = false,
+                modifier = Modifier.fillMaxSize()
+            )
+            if (lightboxImages.isNotEmpty()) {
+                SharedFullScreenPhotoLightbox(
+                    images = lightboxImages,
+                    initialIndex = lightboxInitialIndex,
+                    onDismiss = { lightboxImages = emptyList() }
+                )
+            }
+            if (showDeleteConfirmation) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteConfirmation = false },
+                    title = { Text("Delete Review?") },
+                    text = { Text("Are you sure you want to delete \"${review.title}\"?") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            onDeleteReview(review.id)
+                            showDeleteConfirmation = false
+                            onClose()
+                        }) { Text("Delete", color = Color(0xFFDC2626)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteConfirmation = false }) { Text("Cancel") }
+                    }
+                )
+            }
+        }
+    }
 }
 
 @Composable

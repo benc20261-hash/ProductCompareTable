@@ -12,7 +12,7 @@ import {
   Loader2
 } from "lucide-react";
 
-export interface SmartAddProductProps {
+export interface SmartCreateProps {
   allProducts: Product[];
   specifications: Specification[];
   onSaveProduct: (productData: Partial<Product>) => Promise<Product>;
@@ -60,7 +60,7 @@ const DEFAULT_SPEC_SUGGESTIONS = [
   { name: "Processor", unit: "" },
 ];
 
-export const SmartAddProduct: React.FC<SmartAddProductProps> = ({
+export const SmartCreate: React.FC<SmartCreateProps> = ({
   onSaveProduct,
   onAddSpecification,
   onNavigateToCompare,
@@ -182,7 +182,7 @@ export const SmartAddProduct: React.FC<SmartAddProductProps> = ({
         setTimeout(() => setSuccessBanner(null), 4000);
       }
     } catch (err) {
-      console.error("Failed to smart add product:", err);
+      console.error("Failed to smart create product:", err);
       alert("Failed to save product: " + (err as Error).message);
     } finally {
       setIsSubmitting(false);
@@ -199,7 +199,7 @@ export const SmartAddProduct: React.FC<SmartAddProductProps> = ({
               <div className="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center font-black">
                 <Sparkles className="w-4 h-4" />
               </div>
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight">Smart Add Product</h1>
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight">Smart Create</h1>
             </div>
             <p className="text-xs sm:text-sm text-slate-300">
               One-click product intake: define identity, category tags, and benchmark matrix together
@@ -504,4 +504,4 @@ export const SmartAddProduct: React.FC<SmartAddProductProps> = ({
   );
 };
 
-export default SmartAddProduct;
+export default SmartCreate;

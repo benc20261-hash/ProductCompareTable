@@ -68,7 +68,7 @@ fun SharedCatalogScreen(
     onEditProduct: (ProductItem) -> Unit,
     modifier: Modifier = Modifier,
     onClearCompare: () -> Unit = {},
-    onSmartAddClick: () -> Unit = {},
+    onSmartCreateClick: () -> Unit = {},
     onDeleteProduct: (String) -> Unit = {},
     onAddReview: (ProductItem) -> Unit = {},
     onNavigateToCompare: () -> Unit = {}
@@ -143,7 +143,7 @@ fun SharedCatalogScreen(
                         onSearchChange = { searchQuery = it },
                         catalogViewMode = catalogViewMode,
                         onCatalogViewModeChange = { catalogViewMode = it },
-                        onSmartAddClick = onSmartAddClick,
+                        onSmartCreateClick = onSmartCreateClick,
                         onAddProductClick = onAddProductClick,
                         filteredProducts = filteredProducts,
                         specifications = specifications,
@@ -208,7 +208,7 @@ fun SharedCatalogScreen(
                 onSearchChange = { searchQuery = it },
                 catalogViewMode = catalogViewMode,
                 onCatalogViewModeChange = { catalogViewMode = it },
-                onSmartAddClick = onSmartAddClick,
+                onSmartCreateClick = onSmartCreateClick,
                 onAddProductClick = onAddProductClick,
                 filteredProducts = filteredProducts,
                 specifications = specifications,
@@ -232,7 +232,7 @@ fun SharedCatalogScreen(
                     onRemoveProduct = onToggleCompare,
                     onClearAll = onClearCompare,
                     onCompareNow = onNavigateToCompare,
-                    onOpenSmartAdd = onSmartAddClick,
+                    onOpenSmartCreate = onSmartCreateClick,
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
@@ -255,7 +255,7 @@ private fun CatalogListPane(
     onSearchChange: (String) -> Unit,
     catalogViewMode: String,
     onCatalogViewModeChange: (String) -> Unit,
-    onSmartAddClick: () -> Unit,
+    onSmartCreateClick: () -> Unit,
     onAddProductClick: () -> Unit,
     filteredProducts: List<ProductItem>,
     specifications: List<SpecificationItem>,
@@ -294,7 +294,7 @@ private fun CatalogListPane(
             )
         }
 
-        // ── 2. Actions Row: Grid/Table + Smart Add Product + Add Product ─────
+        // ── 2. Actions Row: Grid/Table + Smart Create + Add Product ─────
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -361,9 +361,9 @@ private fun CatalogListPane(
                     }
                 }
 
-                // Smart Add Product (dark slate pill with single-line marquee text)
+                // Smart Create (dark slate pill with single-line marquee text)
                 Button(
-                    onClick = onSmartAddClick,
+                    onClick = onSmartCreateClick,
                     modifier = Modifier.weight(1f).height(42.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A), contentColor = Color.White),
@@ -372,7 +372,7 @@ private fun CatalogListPane(
                     Icon(Icons.Default.AutoAwesome, null, tint = Color(0xFFFACC15), modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     SharedButtonText(
-                        text = "Smart Add Product",
+                        text = "Smart Create",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -1116,7 +1116,7 @@ private fun SharedComparisonTray(
     onRemoveProduct: (String) -> Unit,
     onClearAll: () -> Unit,
     onCompareNow: () -> Unit,
-    onOpenSmartAdd: () -> Unit,
+    onOpenSmartCreate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var isCollapsed by remember { mutableStateOf(false) }
@@ -1236,7 +1236,7 @@ private fun SharedComparisonTray(
                             Text("Clear", color = Color(0xFF94A3B8), fontSize = 12.sp)
                         }
                         OutlinedButton(
-                            onClick = onOpenSmartAdd,
+                            onClick = onOpenSmartCreate,
                             shape = RoundedCornerShape(10.dp),
                             border = BorderStroke(1.dp, Color(0xFF475569)),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
@@ -1244,7 +1244,7 @@ private fun SharedComparisonTray(
                         ) {
                             Icon(Icons.Default.AutoAwesome, null, tint = Color(0xFFFACC15), modifier = Modifier.size(13.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Smart Add", color = Color(0xFFE2E8F0), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Smart Create", color = Color(0xFFE2E8F0), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
                         Spacer(Modifier.weight(1f))
                         Button(

@@ -35,38 +35,49 @@ fun parseHtmlOrMarkdownBlocks(
     preserveInlineTags: Boolean = false
 ): List<ContentBlock> {
     val blocks = mutableListOf<ContentBlock>()
-    val tableRegex = """<table[^>]*>([\s\S]*?)</table>""".toRegex(RegexOption.IGNORE_CASE)
+    if (rawHtmlOrMarkdown.isBlank()) return blocks
+
+    val tableRegex = """<table\b[^>]*>([\s\S]*?)</table>""".toRegex(RegexOption.IGNORE_CASE)
     var lastIndex = 0
 
-    for (tableMatch in tableRegex.findAll(rawHtmlOrMarkdown)) {
-        val before = rawHtmlOrMarkdown.substring(lastIndex, tableMatch.range.first)
-        if (before.isNotBlank()) {
-            blocks.addAll(parseNonTableBlocks(before, preserveInlineTags))
-        }
-        val tableHtml = tableMatch.groupValues[1]
-        val rows = """<tr[^>]*>([\s\S]*?)</tr>""".toRegex(RegexOption.IGNORE_CASE)
-            .findAll(tableHtml)
-            .map { rowMatch ->
-                """<t[hd][^>]*>([\s\S]*?)</t[hd]>""".toRegex(RegexOption.IGNORE_CASE)
-                    .findAll(rowMatch.groupValues[1])
-                    .map { cellMatch ->
-                        val withNewlines = cellMatch.groupValues[1]
-                            .replace("<br\\s*/?>".toRegex(RegexOption.IGNORE_CASE), "\n")
-                        if (preserveInlineTags) cleanInlinePreservingTags(withNewlines) else cleanHtmlTags(withNewlines)
-                    }
-                    .toList()
+    try {
+        for (tableMatch in tableRegex.findAll(rawHtmlOrMarkdown)) {
+            val before = rawHtmlOrMarkdown.substring(lastIndex, tableMatch.range.first)
+            if (before.isNotBlank()) {
+                blocks.addAll(parseNonTableBlocks(before, preserveInlineTags))
             }
-            .filter { it.isNotEmpty() }
-            .toList()
-        if (rows.isNotEmpty()) {
-            blocks.add(ContentBlock.Table(rows))
+            val tableHtml = tableMatch.groupValues[1]
+            val rows = """<tr\b[^>]*>([\s\S]*?)</tr>""".toRegex(RegexOption.IGNORE_CASE)
+                .findAll(tableHtml)
+                .mapNotNull { rowMatch ->
+                    val cells = """<t(h|d)\b[^>]*>([\s\S]*?)</t(h|d)>""".toRegex(RegexOption.IGNORE_CASE)
+                        .findAll(rowMatch.groupValues[1])
+                        .map { cellMatch ->
+                            val withNewlines = cellMatch.groupValues[2]
+                                .replace("<br\\s*/?>".toRegex(RegexOption.IGNORE_CASE), "\n")
+                            if (preserveInlineTags) cleanInlinePreservingTags(withNewlines) else cleanHtmlTags(withNewlines)
+                        }
+                        .toList()
+                    cells.takeIf { it.isNotEmpty() }
+                }
+                .toList()
+            if (rows.isNotEmpty()) {
+                blocks.add(ContentBlock.Table(rows))
+            }
+            lastIndex = tableMatch.range.last + 1
         }
-        lastIndex = tableMatch.range.last + 1
-    }
 
-    val tail = rawHtmlOrMarkdown.substring(lastIndex)
-    if (tail.isNotBlank()) {
-        blocks.addAll(parseNonTableBlocks(tail, preserveInlineTags))
+        val tail = rawHtmlOrMarkdown.substring(lastIndex)
+        if (tail.isNotBlank()) {
+            blocks.addAll(parseNonTableBlocks(tail, preserveInlineTags))
+        }
+    } catch (_: Exception) {
+        // Never let malformed imported HTML terminate the iOS native review UI.
+        blocks.clear()
+        val fallback = cleanHtmlTags(rawHtmlOrMarkdown)
+            .replace("\r", "")
+            .trim()
+        if (fallback.isNotBlank()) blocks.add(ContentBlock.Paragraph(fallback))
     }
     return blocks
 }

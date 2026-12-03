@@ -12,5 +12,6 @@ captures
 .env
 xcuserdata/
 *.xcuserdata
-
+review-editor/node_modules/
+review-editor/dist/
 

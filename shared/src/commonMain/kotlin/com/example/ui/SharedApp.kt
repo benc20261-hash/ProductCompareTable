@@ -16,8 +16,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.readPickedFileBytes
 import com.example.model.ProductItem
 import com.example.ui.components.SharedDesktopNavbar
+import com.example.ui.components.SharedMobileBottomBar
 import com.example.ui.components.SharedNavTab
 import com.example.ui.components.SharedProductDetailPane
 import com.example.ui.screens.SharedCatalogScreen
@@ -30,12 +32,10 @@ import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.compose.rememberFileSaverLauncher
 import io.github.vinceglb.filekit.core.PickerMode
 import io.github.vinceglb.filekit.core.PickerType
-import kotlinx.coroutines.launch
 
 @Composable
 fun ProductCompareSharedApp() {
     val viewModel = remember { SharedViewModel() }
-    val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
     val products by viewModel.products.collectAsState()
@@ -46,6 +46,7 @@ fun ProductCompareSharedApp() {
     val isLoading by viewModel.isLoading.collectAsState()
 
     var activeTab by remember { mutableStateOf(SharedNavTab.CATALOG) }
+    var isReviewEditorVisible by remember { mutableStateOf(false) }
     var selectedProductForWorkspace by remember { mutableStateOf<ProductItem?>(null) }
     var viewingProductDetail by remember { mutableStateOf<ProductItem?>(null) }
     var isCreatingNewProduct by remember { mutableStateOf(false) }
@@ -67,11 +68,8 @@ fun ProductCompareSharedApp() {
         mode = PickerMode.Single
     ) { file ->
         file?.let { platformFile ->
-            scope.launch {
-                runCatching {
-                    val bytes = platformFile.readBytes()
-                    viewModel.importFromBytes(bytes, platformFile.name)
-                }
+            viewModel.importFromFile(platformFile.name) {
+                readPickedFileBytes(platformFile)
             }
         }
     }
@@ -95,27 +93,53 @@ fun ProductCompareSharedApp() {
         )
     ) {
         Scaffold(
+            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
-                SharedDesktopNavbar(
-                    activeTab = activeTab,
-                    onTabSelected = {
-                        selectedProductForWorkspace = null
-                        viewingProductDetail = null
-                        reviewPreselectedProductId = null
-                        activeTab = it
-                    },
-                    productCount = products.size,
-                    compareCount = compareIds.size,
-                    reviewCount = reviews.size,
-                    onAddProductClick = {
-                        selectedProductForWorkspace = null
-                        viewingProductDetail = null
-                        isCreatingNewProduct = true
-                    },
-                    fontScalePercent = fontScalePercent,
-                    onFontScaleChange = { fontScalePercent = it }
-                )
+                if (!isReviewEditorVisible) {
+                    SharedDesktopNavbar(
+                        activeTab = activeTab,
+                        onTabSelected = {
+                            isCreatingNewProduct = false
+                            selectedProductForWorkspace = null
+                            viewingProductDetail = null
+                            reviewPreselectedProductId = null
+                            activeTab = it
+                        },
+                        productCount = products.size,
+                        compareCount = compareIds.size,
+                        reviewCount = reviews.size,
+                        isCreatingProduct = isCreatingNewProduct,
+                        onAddProductClick = {
+                            selectedProductForWorkspace = null
+                            viewingProductDetail = null
+                            isCreatingNewProduct = true
+                        },
+                        fontScalePercent = fontScalePercent,
+                        onFontScaleChange = { fontScalePercent = it }
+                    )
+                }
+            },
+            bottomBar = {
+                if (!isReviewEditorVisible) {
+                    BoxWithConstraints {
+                        if (maxWidth < 720.dp) {
+                            SharedMobileBottomBar(
+                                activeTab = activeTab,
+                                productCount = products.size,
+                                compareCount = compareIds.size,
+                                reviewCount = reviews.size,
+                                onTabSelected = {
+                                    isCreatingNewProduct = false
+                                    selectedProductForWorkspace = null
+                                    viewingProductDetail = null
+                                    reviewPreselectedProductId = null
+                                    activeTab = it
+                                }
+                            )
+                        }
+                    }
+                }
             },
             containerColor = Color(0xFFF1F5F9)
         ) { paddingValues ->
@@ -210,7 +234,7 @@ fun ProductCompareSharedApp() {
                         },
                         onEditProduct = { selectedProductForWorkspace = it; isCreatingNewProduct = false },
                         onClearCompare = { viewModel.clearCompare() },
-                        onSmartAddClick = { activeTab = SharedNavTab.SMART_ADD },
+                        onSmartCreateClick = { activeTab = SharedNavTab.SMART_CREATE },
                         onDeleteProduct = { viewModel.deleteProduct(it) },
                         onAddReview = { p -> reviewPreselectedProductId = p.id; activeTab = SharedNavTab.REVIEWS },
                         onNavigateToCompare = { activeTab = SharedNavTab.COMPARE },
@@ -239,7 +263,7 @@ fun ProductCompareSharedApp() {
                     )
                 }
 
-                SharedNavTab.SMART_ADD -> {
+                SharedNavTab.SMART_CREATE -> {
                     SharedSmartCreateScreen(
                         products = products,
                         specifications = specifications,
@@ -280,6 +304,7 @@ fun ProductCompareSharedApp() {
                         onDeleteReview = { viewModel.deleteReview(it) },
                         onProductClick = { viewingProductDetail = it },
                         preselectedProductId = reviewPreselectedProductId,
+                        onReviewEditorVisibilityChanged = { isReviewEditorVisible = it },
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(paddingValues)

@@ -889,13 +889,17 @@ fun ReviewsScreen(
                     reviewListContent(paneModifier, true)
                 },
                 secondPane = { paneModifier ->
-                    RichReviewViewerContent(
+                    SharedReviewViewerPane(
                         review = selectedReview,
                         products = products,
+                        onEdit = { onEditReview(selectedReview) },
+                        onDelete = { reviewToDelete = selectedReview },
                         onClose = onCloseReview ?: { onReviewClick(selectedReview) },
-                        onEditReview = onEditReview,
-                        onDeleteReview = onDeleteReview,
-                        onViewProduct = onProductClick,
+                        onProductClick = onProductClick,
+                        onOpenLightbox = { images, index ->
+                            lightboxImages = images
+                            lightboxInitialIndex = index
+                        },
                         isTwoPane = true,
                         modifier = paneModifier
                     )

@@ -6,3 +6,6 @@ package com.example.model
  * Coil-compatible model for the current platform.
  */
 expect fun resolveSharedImageModel(url: String?, preferredName: String? = null): Any?
+
+expect fun resolveLocalFilePath(url: String?, preferredName: String? = null): String?
+

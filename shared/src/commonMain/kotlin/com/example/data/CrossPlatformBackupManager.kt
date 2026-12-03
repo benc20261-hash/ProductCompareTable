@@ -172,7 +172,7 @@ object CrossPlatformBackupManager {
         if (fileName.lowercase().endsWith(".zip") || isZipSignature) {
             val entries = extractZipEntries(bytes)
             val jsonBytes = entries.entries.firstOrNull { (name, _) ->
-                val lower = name.lowercase()
+                val lower = name.replace('\\', '/').lowercase()
                 (lower == "database.json" || lower.endsWith("/database.json")) && !lower.contains("__macosx")
             }?.value ?: error("ZIP does not contain a recognizable database.json")
 
@@ -201,9 +201,10 @@ object CrossPlatformBackupManager {
         val restoredPaths = linkedMapOf<String, String>()
         entries.forEach { (rawName, data) ->
             if (data.isEmpty()) return@forEach
-            val lower = rawName.lowercase()
+            val normalizedName = rawName.replace('\\', '/')
+            val lower = normalizedName.lowercase()
             if (lower.contains("__macosx")) return@forEach
-            val fileName = rawName.substringAfterLast('/')
+            val fileName = normalizedName.substringAfterLast('/')
             if (fileName.isBlank() || fileName.startsWith(".")) return@forEach
 
             val isPictures = lower.startsWith("pictures/") || lower.contains("/pictures/")
@@ -255,7 +256,10 @@ object CrossPlatformBackupManager {
             restoredPaths.forEach { (key, localPath) ->
                 if (key.contains('.') && updatedBody.contains(key, ignoreCase = true)) {
                     val imgPattern = Regex("""src=["'][^"']*${Regex.escape(key)}["']""", RegexOption.IGNORE_CASE)
-                    updatedBody = updatedBody.replace(imgPattern, """src="file://$localPath"""")
+                    updatedBody = updatedBody.replace(
+                        imgPattern,
+                        Regex.escapeReplacement("""src="file://$localPath"""")
+                    )
                 }
             }
             r.copy(
@@ -282,9 +286,7 @@ object CrossPlatformBackupManager {
         val ext = cleanName.substringAfterLast('.', "jpg")
         val destFileName = "${uniqueId}.$ext"
         val destPath = "$picturesDir/$destFileName".toPath()
-        runCatching {
-            fileSystem.write(destPath) { write(bytes) }
-        }
+        fileSystem.write(destPath) { write(bytes) }
         return PictureItem(id = uniqueId, name = cleanName, url = destPath.toString())
     }
 
@@ -344,14 +346,15 @@ object CrossPlatformBackupManager {
     // ---------------------------------------------------------------------------
 
     private fun parseJsonString(jsonString: String): BackupPayload {
+        val sanitizedJson = jsonString.trimStart('\uFEFF')
         val direct = runCatching {
-            sharedJson.decodeFromString(BackupPayload.serializer(), jsonString)
+            sharedJson.decodeFromString(BackupPayload.serializer(), sanitizedJson)
         }
         if (direct.isSuccess && direct.getOrNull()?.products?.isNotEmpty() == true) {
             return direct.getOrThrow()
         }
 
-        val root = sharedJson.decodeFromString(JsonObject.serializer(), jsonString)
+        val root = sharedJson.decodeFromString(JsonObject.serializer(), sanitizedJson)
 
         val productsJson = root["products"]?.jsonArray
             ?: root["product_items"]?.jsonArray

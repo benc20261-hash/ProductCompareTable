@@ -507,12 +507,18 @@ fun RichReviewViewerContent(
                                 settings.defaultTextEncodingName = "UTF-8"
                                 settings.layoutAlgorithm = WebSettings.LayoutAlgorithm.NORMAL
                                 isVerticalScrollBarEnabled = true
-                                isNestedScrollingEnabled = false
+                                isNestedScrollingEnabled = true
                                 overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
 
-                                // Ensure touch gestures directly scroll the WebView without Compose parent interference
+                                // Ensure touch & mouse wheel gestures directly scroll the WebView without Compose parent interference
                                 setOnTouchListener { v, _ ->
                                     v.parent?.requestDisallowInterceptTouchEvent(true)
+                                    false
+                                }
+                                setOnGenericMotionListener { v, event ->
+                                    if (event.action == android.view.MotionEvent.ACTION_SCROLL) {
+                                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                                    }
                                     false
                                 }
 
@@ -1016,7 +1022,9 @@ private fun buildViewerHtml(
               font-size: 13.5px;
               line-height: 1.55;
               width: 100%;
+              min-height: 100%;
               overflow-x: hidden;
+              overflow-y: auto;
               -webkit-overflow-scrolling: touch;
             }
             
@@ -1254,14 +1262,22 @@ private fun buildViewerHtml(
               font-weight: 500;
             }
             
-            table {
+            .table-wrapper {
               width: 100%;
-              max-width: 100%;
-              border-collapse: collapse;
+              overflow-x: auto;
+              overscroll-behavior-x: contain;
+              -webkit-overflow-scrolling: touch;
               margin: 14px 0;
               border: 1px solid #e2e8f0;
               border-radius: 8px;
-              overflow: hidden;
+              background-color: #f8fafc;
+            }
+
+            table {
+              width: 100%;
+              min-width: 480px;
+              border-collapse: collapse;
+              margin: 0;
               font-size: 13px;
               background-color: #f8fafc;
             }
@@ -1270,8 +1286,7 @@ private fun buildViewerHtml(
               border: 1px solid #e2e8f0;
               padding: 7px 10px;
               text-align: left;
-              min-width: 0;
-              max-width: 240px;
+              min-width: 90px;
               word-wrap: break-word;
               overflow-wrap: anywhere;
               word-break: break-word;
@@ -1419,6 +1434,16 @@ private fun buildViewerHtml(
               if (document.body) { document.body.style.zoom = '100%'; }
               if (document.documentElement) { document.documentElement.style.zoom = '100%'; }
             }
+            // Wrap bare tables in a horizontal-scroll container so swiping left/right
+            // on a wide table does not lag or hang the main vertical scroll.
+            document.querySelectorAll('table').forEach(function(table) {
+              if (!table.parentElement || !table.parentElement.classList.contains('table-wrapper')) {
+                var wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                table.parentNode.insertBefore(wrapper, table);
+                wrapper.appendChild(table);
+              }
+            });
             document.querySelectorAll('img').forEach(function(img) {
               img.onclick = function() {
                 if (window.AndroidBridge) {

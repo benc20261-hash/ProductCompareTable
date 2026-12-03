@@ -120,7 +120,7 @@ fun normalizeToEditableHtml(content: String): String {
  */
 fun sharedHtmlToPlainText(html: String?): String {
     if (html.isNullOrBlank()) return ""
-    var text = html.replace("\\n", "\n")
+    var text = unwrapOuterQuotedHtml(html).replace("\\n", "\n")
     text = text.replace(Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE), "\n")
     text = text.replace(Regex("""&lt;br\s*/?&gt;""", RegexOption.IGNORE_CASE), "\n")
     text = text.replace(Regex("""</(p|div|li|tr|h[1-6])>""", RegexOption.IGNORE_CASE), "\n")

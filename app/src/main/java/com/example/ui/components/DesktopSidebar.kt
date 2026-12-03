@@ -34,7 +34,7 @@ fun DesktopSidebar(
     compareCount: Int,
     reviewCount: Int,
     onAddProductClick: () -> Unit,
-    onSmartAddClick: () -> Unit,
+    onSmartCreateClick: () -> Unit,
     onSyncClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -125,7 +125,7 @@ fun DesktopSidebar(
                 }
 
                 OutlinedButton(
-                    onClick = onSmartAddClick,
+                    onClick = onSmartCreateClick,
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = Color(0xFFFFFBEB),
@@ -145,7 +145,7 @@ fun DesktopSidebar(
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("Smart Add AI", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Smart Create", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -202,10 +202,10 @@ fun DesktopSidebar(
                 SidebarNavItem(
                     label = "Smart Import",
                     icon = Icons.Default.AutoAwesome,
-                    selected = activeTab == AppNavTab.SMART_ADD,
+                    selected = activeTab == AppNavTab.SMART_CREATE,
                     badgeText = "AI",
                     badgeColor = Color(0xFF10B981),
-                    onClick = { onTabSelected(AppNavTab.SMART_ADD) },
+                    onClick = { onTabSelected(AppNavTab.SMART_CREATE) },
                     testTag = "desktop_nav_smart_add"
                 )
 

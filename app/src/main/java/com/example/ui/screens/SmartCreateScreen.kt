@@ -68,7 +68,7 @@ import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SmartAddProductScreen(
+fun SmartCreateScreen(
     products: List<ProductItem>,
     specifications: List<SpecificationItem>,
     comparedIds: Set<String> = emptySet(),
@@ -265,7 +265,7 @@ fun SmartAddProductScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
         // =================================================================
-        // 1. SMART ADD & SPECIFICATION WORKSPACE HEADER (d8 in recordcompare-1.ai.studio)
+        // 1. SMART CREATE & SPECIFICATION WORKSPACE HEADER (d8 in recordcompare-1.ai.studio)
         // =================================================================
         item {
             Card(
@@ -285,7 +285,7 @@ fun SmartAddProductScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "SMART ADD & SPECIFICATION WORKSPACE",
+                                text = "SMART CREATE & SPECIFICATION WORKSPACE",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color(0xFF94A3B8),
@@ -943,7 +943,7 @@ fun SmartAddProductScreen(
         }
 
         // =================================================================
-        // 8. SELECTED PRODUCTS & SPECIFICATIONS MATRIX (Smart add product 3 - 5.PNG)
+        // 8. SELECTED PRODUCTS & SPECIFICATIONS MATRIX (Smart Create product 3 - 5.PNG)
         // =================================================================
         if (selectedProducts.isNotEmpty()) {
             item {
@@ -999,7 +999,7 @@ fun SmartAddProductScreen(
                 }
             }
 
-            // Card: New product name / Create and compare (Smart add product 3.PNG)
+            // Card: New product name / Create and compare (Smart Create product 3.PNG)
             item {
                 Card(
                     shape = RoundedCornerShape(18.dp),
@@ -1060,7 +1060,7 @@ fun SmartAddProductScreen(
                                         id = newId,
                                         name = nameToCreate,
                                         brand = "Generic",
-                                        tags = listOf("Smart Add"),
+                                        tags = listOf("Smart Create"),
                                         overview = "Created with ${matrixSpecs.size} specifications extracted from comparison matrix.",
                                         pictures = emptyList(),
                                         createdTime = System.currentTimeMillis().toString()
@@ -1105,7 +1105,7 @@ fun SmartAddProductScreen(
                 }
             }
 
-            // Card: Add specification inline (Smart add product 3.PNG)
+            // Card: Add specification inline (Smart Create product 3.PNG)
             item {
                 Card(
                     shape = RoundedCornerShape(18.dp),
@@ -1255,7 +1255,7 @@ fun SmartAddProductScreen(
                 }
             }
 
-            // Card: Selected products stack with reorder (Smart add product 4.PNG)
+            // Card: Selected products stack with reorder (Smart Create product 4.PNG)
             item {
                 Card(
                     shape = RoundedCornerShape(18.dp),
@@ -1461,7 +1461,7 @@ fun SmartAddProductScreen(
                 }
             }
 
-            // Card: Brand Differences (Smart add product 4.PNG)
+            // Card: Brand Differences (Smart Create product 4.PNG)
             item {
                 Card(
                     shape = RoundedCornerShape(18.dp),
@@ -1573,7 +1573,7 @@ fun SmartAddProductScreen(
                 }
             }
 
-            // Cards: Specifications with Different badges and Inline Editors (Smart add product 5.PNG)
+            // Cards: Specifications with Different badges and Inline Editors (Smart Create product 5.PNG)
             items(matrixSpecs) { specName ->
                 val activeUnit = remember(specifications, specName) {
                     specifications.find {
@@ -2074,7 +2074,7 @@ fun SmartAddProductScreen(
                                         }
                                     }
                                 } else {
-                                    // No data state (Smart add product 5.PNG)
+                                    // No data state (Smart Create product 5.PNG)
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)

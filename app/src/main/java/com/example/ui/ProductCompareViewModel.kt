@@ -36,7 +36,7 @@ import java.util.UUID
 enum class AppNavTab {
     CATALOG,
     COMPARE,
-    SMART_ADD,
+    SMART_CREATE,
     ADD_PRODUCT,
     REVIEWS,
     DATA_BACKUP

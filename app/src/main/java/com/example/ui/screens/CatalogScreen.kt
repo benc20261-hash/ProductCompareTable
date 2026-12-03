@@ -61,7 +61,7 @@ fun CatalogScreen(
     onProductClick: (ProductItem) -> Unit,
     onEditProduct: (ProductItem) -> Unit,
     onDeleteProduct: (String) -> Unit,
-    onNavigateToSmartAdd: () -> Unit,
+    onNavigateToSmartCreate: () -> Unit,
     onNavigateToAddProduct: () -> Unit,
     onNavigateToCompare: () -> Unit,
     selectedProduct: ProductItem? = null,
@@ -145,7 +145,7 @@ fun CatalogScreen(
                         onSearchChange = onSearchChange,
                         catalogViewMode = catalogViewMode,
                         onCatalogViewModeChange = { catalogViewMode = it },
-                        onNavigateToSmartAdd = onNavigateToSmartAdd,
+                        onNavigateToSmartCreate = onNavigateToSmartCreate,
                         onNavigateToAddProduct = onNavigateToAddProduct,
                         filteredProducts = filteredProducts,
                         specifications = specifications,
@@ -190,7 +190,7 @@ fun CatalogScreen(
                 onSearchChange = onSearchChange,
                 catalogViewMode = catalogViewMode,
                 onCatalogViewModeChange = { catalogViewMode = it },
-                onNavigateToSmartAdd = onNavigateToSmartAdd,
+                onNavigateToSmartCreate = onNavigateToSmartCreate,
                 onNavigateToAddProduct = onNavigateToAddProduct,
                 filteredProducts = filteredProducts,
                 specifications = specifications,
@@ -211,7 +211,7 @@ fun CatalogScreen(
                 onRemoveProduct = { onToggleCompare(it) },
                 onClearAll = onClearComparison,
                 onCompareNow = onNavigateToCompare,
-                onOpenSmartAdd = onNavigateToSmartAdd,
+                onOpenSmartCreate = onNavigateToSmartCreate,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
@@ -231,7 +231,7 @@ private fun CatalogListPane(
     onSearchChange: (String) -> Unit,
     catalogViewMode: String,
     onCatalogViewModeChange: (String) -> Unit,
-    onNavigateToSmartAdd: () -> Unit,
+    onNavigateToSmartCreate: () -> Unit,
     onNavigateToAddProduct: () -> Unit,
     filteredProducts: List<ProductItem>,
     specifications: List<SpecificationItem>,
@@ -270,7 +270,7 @@ private fun CatalogListPane(
             )
         }
 
-        // 2. Actions Row: View Toggle, Smart Add Product, Add Product
+        // 2. Actions Row: View Toggle, Smart Create, Add Product
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -350,9 +350,9 @@ private fun CatalogListPane(
                     }
                 }
 
-                // Smart Add Product Button
+                // Smart Create Button
                 Button(
-                    onClick = onNavigateToSmartAdd,
+                    onClick = onNavigateToSmartCreate,
                     modifier = Modifier
                         .weight(1f)
                         .height(42.dp)
@@ -372,7 +372,7 @@ private fun CatalogListPane(
                     )
                     Spacer(Modifier.width(6.dp))
                     ButtonText(
-                        text = "Smart Add Product",
+                        text = "Smart Create",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White

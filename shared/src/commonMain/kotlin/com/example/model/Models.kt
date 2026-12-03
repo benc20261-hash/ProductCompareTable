@@ -7,7 +7,9 @@ import kotlinx.serialization.json.Json
 data class PictureItem(
     val id: String,
     val name: String,
-    val url: String
+    val url: String,
+    val smUrl: String? = null,
+    val lgUrl: String? = null
 )
 
 @Serializable

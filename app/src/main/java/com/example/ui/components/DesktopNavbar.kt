@@ -159,14 +159,14 @@ fun DesktopNavbar(
                             testTag = "desktop_nav_compare"
                         )
 
-                        // Smart Add Tab
-                        val isSmartAddSelected = activeTab == AppNavTab.SMART_ADD
+                        // Smart Create Tab
+                        val isSmartCreateSelected = activeTab == AppNavTab.SMART_CREATE
                         Surface(
                             shape = RoundedCornerShape(7.dp),
-                            color = if (isSmartAddSelected) Color(0xFF0F172A) else Color(0xFFFEF3C7),
-                            shadowElevation = if (isSmartAddSelected) 1.dp else 0.dp,
+                            color = if (isSmartCreateSelected) Color(0xFF0F172A) else Color(0xFFFEF3C7),
+                            shadowElevation = if (isSmartCreateSelected) 1.dp else 0.dp,
                             modifier = Modifier
-                                .clickable { onTabSelected(AppNavTab.SMART_ADD) }
+                                .clickable { onTabSelected(AppNavTab.SMART_CREATE) }
                                 .testTag("desktop_nav_smart_add")
                         ) {
                             Row(
@@ -180,14 +180,14 @@ fun DesktopNavbar(
                                 Icon(
                                     Icons.Default.AutoAwesome,
                                     contentDescription = null,
-                                    tint = if (isSmartAddSelected) Color(0xFFFBBF24) else Color(0xFFD97706),
+                                    tint = if (isSmartCreateSelected) Color(0xFFFBBF24) else Color(0xFFD97706),
                                     modifier = Modifier.size(if (isNarrowLandscape) 13.dp else 15.dp)
                                 )
                                 Text(
-                                    text = if (isNarrowLandscape) "Smart Add" else "Smart Add Product",
+                                    text = if (isNarrowLandscape) "Smart Create" else "Smart Create",
                                     fontSize = if (isNarrowLandscape) 11.sp else 12.sp,
-                                    fontWeight = if (isSmartAddSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                    color = if (isSmartAddSelected) Color.White else Color(0xFF92400E)
+                                    fontWeight = if (isSmartCreateSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                    color = if (isSmartCreateSelected) Color.White else Color(0xFF92400E)
                                 )
                             }
                         }
